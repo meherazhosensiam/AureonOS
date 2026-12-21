@@ -1,67 +1,59 @@
 # Building AUREON OS
 
-This document explains how to build the AUREON OS ISO from source.
+This document describes how to build the AUREON OS ISO from the source tree. The authoritative identity and version live in [`config/project.conf`](config/project.conf).
 
-## System Requirements
+## Requirements
 
-Recommended build machine:
+- Debian 13 (`trixie`) host with `live-build` from that release
+- Root access (`sudo`) for the actual build; `--dry-run` and `--help` do not require root
+- 8 GB RAM minimum (16 GB recommended)
+- 50 GB free disk space recommended; builds are likely to fail below ~30 GB
+- Stable internet access for Debian package downloads
 
-* Debian Testing (or newer)
-* 8 GB RAM minimum (16 GB recommended)
-* 50 GB free disk space minimum
-* Multi-core CPU
-* Stable internet connection
+`build.sh` checks and installs these build packages by default: `live-build`, `debootstrap`, `xorriso`, `squashfs-tools`, `dosfstools`, `mtools`, `git`, `curl`, plus architecture-specific GRUB packages.
 
-## Clone the Repository
+## Clone
 
 ```bash
 git clone https://github.com/meherazhosensiam/AureonOS.git
-
 cd AureonOS
 ```
 
-## Configure
-
-Review the live-build configuration before building.
-
-If you need to change branding, packages, or installer settings, edit the files inside:
-
-```
-config/
-```
-
-## Build the ISO
-
-The recommended way to build is using the provided build script:
+## Build
 
 ```bash
 sudo ./build.sh
 ```
 
-### Build Script Options
+The generated ISO and its `.sha256` checksum are written to the project root, for example:
 
-```bash
+```text
+aureonos-1.0-amd64.iso
+aureonos-1.0-amd64.iso.sha256
+```
+
+## Options
+
+```text
 sudo ./build.sh [OPTIONS]
 ```
 
-| Option | Description |
-|--------|-------------|
-| `-a, --arch ARCH` | Target architecture (default: amd64). Supported: amd64, i386, arm64, armhf |
-| `-v, --version VERSION` | Set the AureonOS version (default: 1.0) |
-| `-n, --name NAME` | Set the project/ISO name (default: AureonOS) |
-| `--iso-name NAME` | Set exact final ISO filename (e.g., `--iso-name AureonOS-Custom.iso`) |
-| `--iso-volume NAME` | Set ISO volume label (default: AureonOS) |
-| `--distribution NAME` | Debian distribution (default: trixie) |
-| `--clean` | Clean previous build environment before building |
-| `--force` | Force cleanup before building |
-| `--no-deps` | Skip dependency checking |
-| `--no-release-clean` | Skip release cleanup |
-| `--skip-cleanup` | Do not perform post-build cleanup |
-| `--keep-build` | Keep the generated build environment |
-| `--non-interactive` | Disable interactive prompts (for CI/CD) |
-| `--dry-run` | Show configuration without building |
-| `--debug` | Enable Bash debugging |
-| `-h, --help` | Show help message |
+| Option | Effect |
+|---|---|
+| `-a, --arch ARCH` | Target architecture: `amd64` (default), `i386`, or `armhf`. `arm64` is not supported. |
+| `-v, --version VERSION` | Override the version used in the ISO filename. Default: `1.0`. |
+| `-n, --name NAME` | Override the display/ISO application name. Also updates the ISO volume unless `--iso-volume` is given. |
+| `--iso-name NAME` | Set the exact output ISO filename. |
+| `--iso-volume NAME` | Set the ISO volume label. |
+| `--distribution NAME` | Debian suite passed to `auto/config`. Default: `trixie`. |
+| `--clean`, `--force` | Equivalent aliases; run `lb clean` before the build. |
+| `--no-deps` | Skip dependency installation checks. |
+| `--no-release-clean` | Skip the optional post-build `release-clean.sh` prompt. |
+| `--skip-cleanup`, `--keep-build` | Accepted for compatibility. No post-build cleanup is performed by default; the live-build cache is preserved. |
+| `--non-interactive` | Run release cleanup automatically with `--force` and no prompts. |
+| `--dry-run` | Print the resolved configuration without building; does not require root. |
+| `--debug` | Enable Bash tracing. |
+| `-h, --help` | Show built-in help. |
 
 ### Examples
 
@@ -69,133 +61,63 @@ sudo ./build.sh [OPTIONS]
 # Standard amd64 build
 sudo ./build.sh
 
-# Build specific version
-sudo ./build.sh --version 1.1
+# Custom version and ISO name
+sudo ./build.sh --version 1.1 --iso-name AUREON-1.1.iso
 
-# Build for ARM64
-sudo ./build.sh --arch arm64
+# Use another supported architecture
+sudo ./build.sh --arch i386
 
-# Build with custom ISO name
-sudo ./build.sh --iso-name AureonOS-Testing.iso
+# Inspect resolved options without building (no root required)
+./build.sh --dry-run --name "Test OS" --iso-volume TESTVOL
 
-# Clean build (removes previous build artifacts)
-sudo ./build.sh --clean
-
-# Fully automated build (CI/CD)
+# Fully automated build
 sudo ./build.sh --non-interactive --no-release-clean
-
-# Preview configuration without building
-sudo ./build.sh --dry-run
 ```
 
-The build process may take 15-60 minutes depending on your hardware and internet speed.
+A full build typically takes 15–60 minutes depending on hardware and network speed.
 
-## Output
+## Configuration sources
 
-After a successful build, the generated ISO will appear in the project directory.
+| File | Purpose |
+|---|---|
+| `config/project.conf` | Canonical name, ID, live user, version, and base distribution |
+| `auto/config` | `lb config` options; reads `project.conf` and caller overrides |
+| `config/package-lists/` | Packages installed in the live filesystem |
+| `config/hooks/normal/`, `config/hooks/live/` | Build-time configuration scripts |
+| `config/includes.chroot/` | Files copied into the live filesystem |
+| `config/includes.binary/` | Files copied into the ISO root |
+| `config/bootloaders/` | GRUB and Syslinux branding |
+| `config/includes.chroot/etc/calamares/` | Installer modules and branding |
 
-Example:
+Generated directories (`binary/`, `chroot/`, `cache/`, `.build/`, `logs/`) must not be edited by hand. See [`docs/BUILD_PIPELINE.md`](docs/BUILD_PIPELINE.md) for the stage-by-stage flow.
 
-```
-aureonos-1.0-amd64.iso
-```
+## Validating an ISO
 
-A SHA256 checksum file (`.sha256`) is also generated for verification.
+At minimum, verify:
 
-## Testing
+- the ISO and checksum are present;
+- live boot works in BIOS and UEFI mode;
+- GNOME starts and AUREON defaults are applied;
+- Calamares launches with AUREON branding;
+- a test installation completes and the installed system boots.
 
-Before publishing a release, test the ISO in a virtual machine.
-
-Recommended virtualization software:
-
-* GNOME Boxes
-* VirtualBox
-* VMware Workstation
-* QEMU/KVM
-
-Verify:
-
-* Live boot
-* Calamares installer
-* Network connectivity
-* Audio
-* Graphics
-* User session
-* Shutdown and reboot
-* UEFI boot
-* Legacy BIOS boot
-
-## Project Structure
-
-```
-AureonOS/
-├── auto/
-├── config/
-├── hooks/
-├── includes/
-├── package-lists/
-├── README.md
-├── BUILD.md
-├── CONTRIBUTING.md
-├── CHANGELOG.md
-└── LICENSE
-```
+See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the checks actually executed in the current environment and for known limitations.
 
 ## Troubleshooting
 
-### Build fails
+| Symptom | Action |
+|---|---|
+| Package download failure | Retry; check connectivity and the mirror configured in `auto/config`. |
+| Missing package name | Check `config/package-lists/*.chroot` against the `trixie` repository. |
+| Hook failure | Read `logs/build-<timestamp>.log`; hooks run with failure aborting the build. |
+| dconf compilation failure | Validate `.d` files with `dconf compile` and confirm theme hooks ran. |
+| Plymouth theme missing | Confirm `config/includes.chroot/etc/plymouth/plymouthd.conf` uses `Theme=aureon` and the initramfs was rebuilt. |
+| Calamares branding error | Confirm `componentName: aureon` matches the branding directory name. |
+| No space left on device | Free at least 30 GB, preferably 50 GB. |
+| Permission denied | Run the real build with `sudo`; use `--dry-run` to inspect without root. |
 
-First, try running the build again - transient network issues often resolve on retry:
-
-```bash
-sudo ./build.sh
-```
-
-### Package download failed (mirror issues)
-
-If you see errors like "Couldn't download package" or "Couldn't download packages: libtinfo6", this is typically a temporary Debian mirror issue:
-
-1. Wait a few minutes and retry
-2. Or run with a different mirror by setting the mirror in `auto/config`
-
-### Package not found
-
-Update package lists:
-
-```bash
-sudo apt update
-```
-
-Verify that the package exists in the Debian repositories used by the project.
-
-### Boot problems
-
-Check:
-
-* BIOS vs UEFI configuration
-* GRUB configuration
-* Syslinux configuration
-* Secure Boot compatibility
-
-### Common Error Codes
-
-| Error | Cause | Solution |
-|-------|-------|----------|
-| `lb build` exit code 1 | Various | Check the log file in `logs/` for details |
-| "Couldn't download package" | Mirror sync issue | Retry build, or wait for mirror sync |
-| "No space left on device" | Insufficient disk space | Ensure 50GB+ free space |
-| "Permission denied" | Not running as root | Use `sudo ./build.sh` |
-
-## Reporting Build Issues
-
-When reporting build problems, include:
-
-* Debian version
-* Kernel version
-* `live-build` version
-* Complete terminal output
-* Relevant log files
+When reporting a build issue, include the Debian version, `live-build` version, the full log from `logs/`, and the exact command used.
 
 ## License
 
-AUREON OS is distributed under the project's license. See the `LICENSE` file for details.
+AUREON OS source is licensed under GPL-3.0. See [`LICENSE.md`](LICENSE.md).
