@@ -4,7 +4,7 @@ binary/
 cache/
 chroot/
 work/
-local/
+/local/
 logs/
 
 # Build artifacts
