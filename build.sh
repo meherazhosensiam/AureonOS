@@ -562,7 +562,7 @@ show_help() {
 
     echo "  sudo ./build.sh --arch amd64"
 
-    echo "      Build for ARM64."
+    echo "      Build explicitly for amd64."
 
     echo
 

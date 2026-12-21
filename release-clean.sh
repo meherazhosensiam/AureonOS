@@ -2,7 +2,7 @@
 #
 # release-clean.sh
 #
-# AureonOS — Pre-Release Cleanup Script
+# AUREON OS - Release Cleanup Script
 # ---------------------------------------------------------------------------
 # Purpose:
 #   This script prepares the AureonOS repository for a GitHub push AFTER a
@@ -149,7 +149,7 @@ print_banner() {
 
 EOF
     printf "${C_RESET}"
-    printf "${C_BOLD}${C_WHITE}          AureonOS — Pre-Release Cleanup Utility${C_RESET}\n"
+    printf "${C_BOLD}${C_WHITE}          AUREON OS - Release Cleanup Utility${C_RESET}\n"
     printf "${C_WHITE}          Version %s${C_RESET}\n\n" "${SCRIPT_VERSION}"
 }
 
@@ -196,7 +196,7 @@ EOF
 
 print_usage() {
     cat <<EOF
-${SCRIPT_NAME} (AureonOS Pre-Release Cleanup Utility) v${SCRIPT_VERSION}
+${SCRIPT_NAME} (AUREON OS Release Cleanup Utility) v${SCRIPT_VERSION}
 
 USAGE:
     ./${SCRIPT_NAME} [OPTIONS]
