@@ -8,21 +8,21 @@ set -e
 # for the project identity substitution hook.
 # It runs early in the live hook stage (before substitution hook).
 
-# Source is in includes.chroot which should be copied by live-build
-# But if it's not there, copy from the build config
-SRC="/etc/aureon/project.conf"
-if [ ! -f "$SRC" ]; then
-    # Try to find it in the build directory
-    if [ -f "/config/project.conf" ]; then
-        mkdir -p /etc/aureon
-        cp /config/project.conf /etc/aureon/project.conf
-    fi
+# Always refresh the chroot copy from the canonical live-build config, so
+# the identity used by the substitution hook cannot drift from config/project.conf.
+CANONICAL="/live-build/config/project.conf"
+CHROOT_COPY="/etc/aureon/project.conf"
+
+if [ -f "$CANONICAL" ]; then
+    mkdir -p /etc/aureon
+    cp "$CANONICAL" "$CHROOT_COPY"
+elif [ ! -f "$CHROOT_COPY" ]; then
+    echo "WARNING: canonical project config not found; using includes.chroot copy" >&2
 fi
 
-# Verify it exists now
-if [ ! -f "/etc/aureon/project.conf" ]; then
-    echo "WARNING: project.conf still not found at /etc/aureon/project.conf"
+if [ ! -f "$CHROOT_COPY" ]; then
+    echo "WARNING: project.conf not found at $CHROOT_COPY" >&2
     exit 0
 fi
 
-echo "Project config copied to chroot: /etc/aureon/project.conf"
+echo "Project config available at: $CHROOT_COPY"
