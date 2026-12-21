@@ -126,4 +126,4 @@ Do not report a build as successful unless the ISO was generated and the log con
 sudo ./build.sh --non-interactive --clean --version 1.0 --arch amd64 --no-release-clean
 ```
 
-The repository's only workflow, `npm-publish-github-packages.yml`, is unrelated to ISO builds and has no `package.json`; it is retained pending confirmation.
+The generic npm publishing workflow was removed: it had no root `package.json` or lockfile and was unrelated to ISO builds. The repository currently has no GitHub Actions workflow.

@@ -149,5 +149,5 @@ Branding is also present under `config/includes.chroot/usr/share/calamares/brand
 - No ISO build, QEMU boot, or Calamares install has been executed in this environment; tool and privilege limitations are documented in [`VERIFICATION.md`](VERIFICATION.md).
 - `arm64` is not supported despite older documentation; docs now state `amd64`, `i386`, and `armhf`.
 - Branding color consistency is being reconciled with `#D90429` / `#16A34A`.
-- The orphan GitHub workflow `npm-publish-github-packages.yml` has no corresponding `package.json`; removal is pending confirmation.
+- No GitHub Actions workflow is present; the orphan npm publishing template was removed because it had no root `package.json` or build integration.
 - Security Center source is unavailable; only the built `.deb` is present.
