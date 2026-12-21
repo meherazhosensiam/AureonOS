@@ -311,10 +311,6 @@ validate_architecture() {
             KERNEL_PACKAGE="linux-image-686"
             ;;
 
-        amd64)
-            KERNEL_PACKAGE="linux-image-amd64"
-            ;;
-
         armhf)
             KERNEL_PACKAGE="linux-image-armmp"
             ;;
@@ -326,7 +322,6 @@ validate_architecture() {
             echo "Supported architectures:"
             echo "  amd64"
             echo "  i386"
-            echo "  amd64"
             echo "  armhf"
             echo
 
@@ -367,14 +362,6 @@ get_arch_packages() {
 
             ;;
 
-        amd64)
-
-            ARCH_PACKAGES+=(
-                grub-efi-amd64-bin
-            )
-
-            ;;
-
         armhf)
 
             ARCH_PACKAGES+=(
@@ -402,10 +389,6 @@ get_kernel_package() {
 
         i386)
             KERNEL_PACKAGE="linux-image-686"
-            ;;
-
-        amd64)
-            KERNEL_PACKAGE="linux-image-amd64"
             ;;
 
         armhf)
@@ -1383,6 +1366,9 @@ main() {
     fi
 
 
+    validate_architecture
+
+
     # Dry-run only prints the resolved configuration; it must not require
     # root privileges that are needed exclusively by the build stages.
     if [[ "$DRY_RUN" == true ]]; then
@@ -1393,8 +1379,6 @@ main() {
 
 
     check_root
-
-    validate_architecture
 
     get_arch_packages
 
