@@ -483,7 +483,7 @@ show_help() {
     echo "  -a, --arch ARCH"
     echo "      Target architecture."
     echo "      Default: amd64"
-    echo "      Supported: amd64, i386, amd64, armhf"
+    echo "      Supported: amd64, i386, armhf"
 
     echo
     echo "  -v, --version VERSION"
@@ -515,20 +515,13 @@ show_help() {
     echo -e "${WHITE}Cleaning Options:${RESET}"
 
     echo
-    echo "  --clean"
-    echo "      Clean the previous live-build environment."
+    echo "  --clean, --force"
+    echo "      Equivalent aliases: run 'lb clean' before building."
 
     echo
-    echo "  --force"
-    echo "      Force cleanup before building."
-
-    echo
-    echo "  --skip-cleanup"
-    echo "      Do not perform build cleanup."
-
-    echo
-    echo "  --keep-build"
-    echo "      Keep the generated build environment."
+    echo "  --skip-cleanup, --keep-build"
+    echo "      Accepted for compatibility. Post-build cleanup is not"
+    echo "      performed by default; the live-build cache is preserved."
 
     echo
 
@@ -1390,6 +1383,15 @@ main() {
     fi
 
 
+    # Dry-run only prints the resolved configuration; it must not require
+    # root privileges that are needed exclusively by the build stages.
+    if [[ "$DRY_RUN" == true ]]; then
+
+        dry_run
+
+    fi
+
+
     check_root
 
     validate_architecture
@@ -1402,13 +1404,6 @@ main() {
 
 
     cd "$PROJECT_DIR"
-
-
-    if [[ "$DRY_RUN" == true ]]; then
-
-        dry_run
-
-    fi
 
 
     print_banner
