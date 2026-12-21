@@ -6,7 +6,7 @@ The following versions of AUREON OS currently receive security updates.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.x     | ✅ Yes     |
+| 1.0.x   | ✅ Yes     |
 | < 1.0   | ❌ No      |
 
 As new major versions are released, this table will be updated accordingly.

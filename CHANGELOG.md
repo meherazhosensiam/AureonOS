@@ -11,7 +11,7 @@ The format is based on **Keep a Changelog**, and this project follows **Semantic
 ### Added
 
 * First public release of AUREON OS.
-* Debian Testing based system.
+* Debian 13 (`trixie`) based system.
 * GNOME desktop environment.
 * Calamares graphical installer.
 * UEFI and Legacy BIOS boot support.
@@ -41,7 +41,8 @@ The format is based on **Keep a Changelog**, and this project follows **Semantic
 ### Known Issues
 
 * Some GNOME extensions may require updates after major GNOME releases.
-* Hardware support depends on the Debian Testing kernel and firmware available at build time.
+* Hardware support depends on the Debian 13 kernel and firmware available at build time.
+* `arm64` is not a supported build target; supported architectures are `amd64`, `i386`, and `armhf`.
 
 ---
 
