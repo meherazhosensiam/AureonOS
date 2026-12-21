@@ -92,5 +92,5 @@ source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 # Command autosuggestions
 source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 
-# opencode
-export PATH=/home/siam/.opencode/bin:$PATH
+# User-local executables (portable across all accounts)
+export PATH="$HOME/.local/bin:$PATH"
