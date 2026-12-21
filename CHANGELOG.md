@@ -46,6 +46,38 @@ The format is based on **Keep a Changelog**, and this project follows **Semantic
 
 ---
 
+## [Unreleased] — Refactor/audit remediation
+
+### Added
+
+- `PROJECT_STATE.md` for cross-session continuity.
+- `docs/VERIFICATION.md` recording executed checks and environment limitations.
+- `tests/static-checks.sh` for repeatable source validation.
+- Restored Calamares shellprocess cleanup script.
+
+### Changed
+
+- Build options for distribution, name, and ISO volume now reach `auto/config`.
+- `--dry-run` no longer requires root; option help and architecture validation were corrected.
+- `release-clean.sh` protects the active build log and always operates on its own repository root.
+- Chroot `project.conf` is refreshed from the canonical build config.
+- Plymouth defaults to the AUREON theme; the dangling shell-extension and appearance-command references were removed.
+- Calamares and GRUB colors were aligned with the AUREON palette.
+- Documentation was rebuilt around the current source tree and the 1.0.0 release state.
+
+### Removed
+
+- Duplicate live-stage Plymouth/trust hooks.
+- Dead legacy `chroot_local-includes` extension installer.
+- Orphan npm publishing workflow.
+- Machine-specific home paths and broken skel bookmarks.
+
+### Verification
+
+- Static checks passed; no ISO build, QEMU boot, or installer test was executed in this environment. See `docs/VERIFICATION.md`.
+
+---
+
 ## Upcoming
 
 ### Planned
