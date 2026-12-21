@@ -1238,6 +1238,9 @@ verify_output() {
 
 release_cleanup() {
 
+    # release-clean.sh must not delete the log that is still being written.
+    export AUREON_ACTIVE_LOG="$LOG_FILE"
+
     if [[ "$SKIP_RELEASE_CLEAN" == true ]]; then
 
         info "Release cleanup skipped."

@@ -342,6 +342,13 @@ remove_pattern_group() {
         matches+=("${file}")
     done < <(find . -type f "${prune_args[@]}" \( "${name_args[@]}" \) -print0 2>/dev/null || true)
 
+    # Never delete the log that build.sh still has open via tee.
+    local active_log="${AUREON_ACTIVE_LOG:-}"
+    local active_log_real=""
+    if [[ -n "$active_log" ]] && [[ -e "$active_log" ]]; then
+        active_log_real="$(readlink -f -- "$active_log")"
+    fi
+
     if [[ ${#matches[@]} -eq 0 ]]; then
         log_info "${label}: nothing to remove."
         return 0
@@ -351,6 +358,15 @@ remove_pattern_group() {
 
     local file size
     for file in "${matches[@]}"; do
+        if [[ -n "$active_log_real" ]]; then
+            local file_real
+            file_real="$(readlink -f -- "$file")"
+            if [[ "$file_real" == "$active_log_real" ]]; then
+                log_info "Skipping active build log: ${file}"
+                continue
+            fi
+        fi
+
         size=$(path_size_bytes "${file}")
         # Use awk for large numbers to avoid bash arithmetic overflow
         STAT_TOTAL_BYTES=$(awk -v a="${STAT_TOTAL_BYTES}" -v b="${size}" 'BEGIN {print a + b}')
@@ -512,6 +528,10 @@ confirm_action() {
 # Main
 main() {
     parse_args "$@"
+
+    # Always operate on the repository that contains this script, never on
+    # the caller's current directory.
+    cd "$PROJECT_ROOT"
 
     print_banner
     print_warning_box
