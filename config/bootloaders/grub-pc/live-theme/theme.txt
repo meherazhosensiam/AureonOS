@@ -1,5 +1,5 @@
 desktop-image: "../splash.png"
-title-color: "#ffffff"
+title-color: "#F8FAFC"
 title-font: "DejaVu Sans Regular 16"
 title-text: "AUREON OS"
 message-font: "DejaVu Sans Regular 16"
@@ -25,7 +25,7 @@ terminal-font: "DejaVu Sans Regular 16"
         height = 48%-80
         item_color = "#a8a8a8"
 	item_font = "DejaVu Sans Regular 16"
-        selected_item_color= "#ffffff"
+        selected_item_color= "#F8FAFC"
 	selected_item_font = "DejaVu Sans Regular 16"
         item_height = 24
         item_padding = 4
@@ -43,9 +43,9 @@ terminal-font: "DejaVu Sans Regular 16"
         height = 16
         width = 70%
         font = "DejaVu Sans Regular 16"
-        text_color = "#ffffff"
-        fg_color = "#e01b37"
-        bg_color = "#1c1420"
-        border_color = "#3d2b33"
+        text_color = "#F8FAFC"
+        fg_color = "#D90429"
+        bg_color = "#101820"
+        border_color = "#101820"
         text = "@TIMEOUT_NOTIFICATION_LONG@"
 }
