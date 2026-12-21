@@ -104,6 +104,14 @@ for theme in \
     echo "  OK: $theme"
 done
 
+echo "==> Updating icon caches..."
+for icon_dir in /usr/share/icons/Fluent-red*; do
+    if [ -f "$icon_dir/index.theme" ]; then
+        gtk-update-icon-cache -f -t "$icon_dir" 2>/dev/null || true
+        echo "  Updated cache: $icon_dir"
+    fi
+done
+
 ########################################
 # Cleanup
 ########################################

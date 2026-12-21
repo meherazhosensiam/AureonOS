@@ -210,7 +210,7 @@ Organizes applications into folders (System, Utilities) and custom positions.
 
 ### Live User (created by live-config)
 - Username: `aureon` (from boot param `username=aureon`)
-- Full name: `AureonOS Live User`
+- Full name: `AUREON OS Live User`
 - Home: `/home/aureon`
 - Gets `/etc/skel` copied at boot
 - System dconf databases apply immediately

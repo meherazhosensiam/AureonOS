@@ -72,7 +72,7 @@ sudo ./build.sh --non-interactive --clean
 5. **Clean (if requested)** - Run `lb clean --purge`
 6. **Live-build Config** - Run `ARCH=xxx ./auto/config`
 7. **Build** - Run `lb build`
-8. **ISO Finalize** - Rename ISO to `AureonOS-<version>-<arch>.iso`
+8. **ISO Finalize** - Rename ISO to `aureonos-<version>-<arch>.iso`
 9. **Verify** - Check ISO exists, generate SHA256
 10. **Release Cleanup (optional)** - Run `release-clean.sh`
 
@@ -95,7 +95,7 @@ LB_ARCHIVE_AREAS="main contrib non-free-firmware non-free"
 LB_IMAGE_TYPE="iso-hybrid"
 
 # Boot parameters
-LB_BOOTAPPEND_LIVE="boot=live components username=aureon user-fullname='AureonOS Live User' hostname=aureonos"
+LB_BOOTAPPEND_LIVE="boot=live components username=aureon user-fullname='AUREON OS Live User' hostname=aureonos"
 
 # Bootloaders
 LB_BOOTLOADER_BIOS="syslinux"
@@ -219,8 +219,8 @@ apt-get install -y <packages from package-lists/*.list.chroot>
 
 ```
 AureonOS/
-├── AureonOS-<version>-<arch>.iso          # Final ISO
-├── AureonOS-<version>-<arch>.iso.sha256   # Checksum
+├── aureonos-<version>-<arch>.iso          # Final ISO
+├── aureonos-<version>-<arch>.iso.sha256   # Checksum
 ├── live-image-amd64.contents              # File list
 ├── live-image-amd64.files                 # File manifest
 ├── live-image-amd64.packages              # Package list

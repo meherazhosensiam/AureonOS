@@ -97,7 +97,7 @@ After a successful build, the generated ISO will appear in the project directory
 Example:
 
 ```
-AureonOS-1.0-amd64.iso
+aureonos-1.0-amd64.iso
 ```
 
 A SHA256 checksum file (`.sha256`) is also generated for verification.
