@@ -19,12 +19,23 @@ set -euo pipefail
 # Project configuration
 # ------------------------------------------------------------
 
+# Capture explicit caller overrides before sourcing the canonical config.
+# project.conf assigns variables unconditionally, so overrides must be
+# re-applied afterwards. build.sh sets these through configure_live_build().
+PROJECT_NAME_OVERRIDE="${PROJECT_NAME:-}"
+DISTRIBUTION_OVERRIDE="${DISTRIBUTION:-}"
+ISO_VOLUME_OVERRIDE="${ISO_VOLUME:-}"
+
 # Load canonical project configuration
 PROJECT_CONF="${PROJECT_CONF:-$(dirname "$0")/../config/project.conf}"
 if [[ -f "$PROJECT_CONF" ]]; then
     # shellcheck source=/dev/null
     source "$PROJECT_CONF"
 fi
+
+[[ -n "$PROJECT_NAME_OVERRIDE" ]] && PROJECT_NAME="$PROJECT_NAME_OVERRIDE"
+[[ -n "$DISTRIBUTION_OVERRIDE" ]] && DISTRIBUTION="$DISTRIBUTION_OVERRIDE"
+[[ -n "$ISO_VOLUME_OVERRIDE" ]] && ISO_VOLUME="$ISO_VOLUME_OVERRIDE"
 
 ARCH="${ARCH:-amd64}"
 DISTRIBUTION="${DISTRIBUTION:-${BASE_DISTRIBUTION:-trixie}}"

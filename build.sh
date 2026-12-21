@@ -76,6 +76,7 @@ KEEP_BUILD=false
 DEBUG=false
 SHOW_HELP=false
 DRY_RUN=false
+ISO_VOLUME_SET=false
 
 
 # ============================================================
@@ -676,6 +677,12 @@ while [[ $# -gt 0 ]]; do
 
             PROJECT_NAME="$2"
 
+            # Keep the ISO volume in sync with the display name unless the
+            # caller supplied an explicit --iso-volume value.
+            if [[ "$ISO_VOLUME_SET" != true ]]; then
+                ISO_VOLUME="${2// /}"
+            fi
+
             shift 2
 
             ;;
@@ -697,6 +704,7 @@ while [[ $# -gt 0 ]]; do
             [[ -n "${2:-}" ]] || die "Missing ISO volume after $1"
 
             ISO_VOLUME="$2"
+            ISO_VOLUME_SET=true
 
             shift 2
 
@@ -1011,7 +1019,11 @@ configure_live_build() {
     # AUREON OS settings.
     # --------------------------------------------------------
 
-    ARCH="$ARCH" ./auto/config
+    ARCH="$ARCH" \
+    DISTRIBUTION="$DISTRIBUTION" \
+    PROJECT_NAME="$PROJECT_NAME" \
+    ISO_VOLUME="$ISO_VOLUME" \
+    ./auto/config
 
 
     success "live-build configuration completed."
