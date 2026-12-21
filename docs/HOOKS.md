@@ -99,7 +99,12 @@ Ordering is lexical on the full filename: `0010-disable...` runs before `0010-pr
 ## Validation
 
 ```bash
-find config/hooks -type f -print0 | xargs -0 -n1 sh -n
+while IFS= read -r -d '' f; do
+  case "$(head -n1 "$f")" in
+    '#!/bin/bash'*) bash -n "$f" ;;
+    '#!/bin/sh'*)   sh -n "$f" ;;
+  esac
+done < <(find config/hooks -type f -print0)
 ```
 
 `shellcheck` is recommended but was unavailable in the verification environment; see [`VERIFICATION.md`](VERIFICATION.md).

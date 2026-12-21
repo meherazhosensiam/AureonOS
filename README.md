@@ -114,7 +114,8 @@ Static checks available in this repository:
 
 ```bash
 bash -n build.sh release-clean.sh auto/config
-find config/hooks -type f -exec sh -n {} \;
+bash -n config/hooks/live/9800-aureon-theme.hook.chroot
+sh -n config/hooks/live/0005-copy-project-config.hook.chroot
 dconf compile /tmp/aureon-dconf.db config/includes.chroot/etc/dconf/db/local.d
 ```
 
