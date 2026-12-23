@@ -5,7 +5,7 @@ Rectangle {
     id: root
     width: 800
     height: 500
-    color: "#0d0d0d"
+    color: "#101820"
 
     // Custom properties for slide control
     property int currentSlide: 0
@@ -50,7 +50,7 @@ Rectangle {
 
             Text {
                 text: "@PROJECT_NAME@"
-                color: "#e62e2e"
+                color: "#D90429"
                 font.pixelSize: 28
                 font.bold: true
             }
@@ -65,7 +65,7 @@ Rectangle {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 20
-            color: "#1a1a1a"
+            color: "#101820"
             radius: 8
             clip: true
 

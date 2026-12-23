@@ -1,2 +1,15 @@
+# @PROJECT_NAME@ - Enabled GNOME Shell Extensions (System Database: local)
+# ==============================================================
+# Applied via the system dconf "local" database (profile: user-db:user
+# precedes system-db:local), so newly created users and fresh installs
+# receive these defaults without overriding existing user preferences.
+#
+# Every UUID below corresponds to an installed extension in
+# /usr/share/gnome-shell/extensions/ supporting GNOME Shell 48.
+# Extension settings are stored in dedicated 10-* keyfiles.
+#
+# Excluded from the pre-refactor backup:
+#   ding@rastersoft.com  - not shipped; replaced by gtk4-ding@smedius.gitlab.com
+#   blur-wallpaper@fthx, dash-in-panel@fthx - not shipped in this build
 [org/gnome/shell]
-enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'arcmenu@arcmenu.com', 'blur-my-shell@aunetx', 'burn-my-windows@schneegans.github.com', 'caffeine@patapon.info', 'clipboard-indicator@tudmotu.com', 'dash-to-panel@jderose9.github.com', 'date-menu-formatter@marcinjakubowski.github.com', 'ding@rastersoft.com', 'gsconnect@andyholmes.github.io', 'gtk4-ding@smedius.gitlab.com', 'just-perfection-desktop@just-perfection', 'lockscreen-extension@pratap.fastmail.fm', 'perfect-fit@ryliov.work.com', 'quick-settings-tweaks@qwreey', 'tiling-assistant@leleat-on-github', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'window-switcher@tbepdb']
+enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'arcmenu@arcmenu.com', 'blur-my-shell@aunetx', 'burn-my-windows@schneegans.github.com', 'caffeine@patapon.info', 'clipboard-indicator@tudmotu.com', 'dash-to-panel@jderose9.github.com', 'date-menu-formatter@marcinjakubowski.github.com', 'gsconnect@andyholmes.github.io', 'gtk4-ding@smedius.gitlab.com', 'just-perfection-desktop@just-perfection', 'lockscreen-extension@pratap.fastmail.fm', 'perfect-fit@ryliov.work.com', 'quick-settings-tweaks@qwreey', 'tiling-assistant@leleat-on-github', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'window-switcher@tbepdb']

@@ -10,7 +10,7 @@ AUREON OS follows a version-based release model. Security updates, bug fixes, an
 
 | Version | Status        | Security Updates | Bug Fixes |
 | ------- | ------------- | ---------------- | --------- |
-| 1.x     | ✅ Supported   | ✅ Yes            | ✅ Yes     |
+| 1.0.x   | ✅ Supported   | ✅ Yes            | ✅ Yes     |
 | < 1.0   | ❌ Unsupported | ❌ No             | ❌ No      |
 
 ## End of Support

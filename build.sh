@@ -76,6 +76,7 @@ KEEP_BUILD=false
 DEBUG=false
 SHOW_HELP=false
 DRY_RUN=false
+ISO_VOLUME_SET=false
 
 
 # ============================================================
@@ -117,11 +118,14 @@ fi
 # Logging
 # ============================================================
 
-mkdir -p "$LOG_DIR"
+mkdir -p "$LOG_DIR" 2>/dev/null || true
 
-touch "$LOG_FILE"
-
-exec > >(tee -a "$LOG_FILE") 2>&1
+if [ -w "$LOG_DIR" ]; then
+    touch "$LOG_FILE"
+    exec > >(tee -a "$LOG_FILE") 2>&1
+else
+    echo "[WARN] $LOG_DIR is not writable; logging to stdout only."
+fi
 
 
 # ============================================================
@@ -310,10 +314,6 @@ validate_architecture() {
             KERNEL_PACKAGE="linux-image-686"
             ;;
 
-        amd64)
-            KERNEL_PACKAGE="linux-image-amd64"
-            ;;
-
         armhf)
             KERNEL_PACKAGE="linux-image-armmp"
             ;;
@@ -325,7 +325,6 @@ validate_architecture() {
             echo "Supported architectures:"
             echo "  amd64"
             echo "  i386"
-            echo "  amd64"
             echo "  armhf"
             echo
 
@@ -366,14 +365,6 @@ get_arch_packages() {
 
             ;;
 
-        amd64)
-
-            ARCH_PACKAGES+=(
-                grub-efi-amd64-bin
-            )
-
-            ;;
-
         armhf)
 
             ARCH_PACKAGES+=(
@@ -401,10 +392,6 @@ get_kernel_package() {
 
         i386)
             KERNEL_PACKAGE="linux-image-686"
-            ;;
-
-        amd64)
-            KERNEL_PACKAGE="linux-image-amd64"
             ;;
 
         armhf)
@@ -482,7 +469,7 @@ show_help() {
     echo "  -a, --arch ARCH"
     echo "      Target architecture."
     echo "      Default: amd64"
-    echo "      Supported: amd64, i386, amd64, armhf"
+    echo "      Supported: amd64, i386, armhf"
 
     echo
     echo "  -v, --version VERSION"
@@ -514,20 +501,13 @@ show_help() {
     echo -e "${WHITE}Cleaning Options:${RESET}"
 
     echo
-    echo "  --clean"
-    echo "      Clean the previous live-build environment."
+    echo "  --clean, --force"
+    echo "      Equivalent aliases: run 'lb clean' before building."
 
     echo
-    echo "  --force"
-    echo "      Force cleanup before building."
-
-    echo
-    echo "  --skip-cleanup"
-    echo "      Do not perform build cleanup."
-
-    echo
-    echo "  --keep-build"
-    echo "      Keep the generated build environment."
+    echo "  --skip-cleanup, --keep-build"
+    echo "      Accepted for compatibility. Post-build cleanup is not"
+    echo "      performed by default; the live-build cache is preserved."
 
     echo
 
@@ -585,7 +565,7 @@ show_help() {
 
     echo "  sudo ./build.sh --arch amd64"
 
-    echo "      Build for ARM64."
+    echo "      Build explicitly for amd64."
 
     echo
 
@@ -676,6 +656,12 @@ while [[ $# -gt 0 ]]; do
 
             PROJECT_NAME="$2"
 
+            # Keep the ISO volume in sync with the display name unless the
+            # caller supplied an explicit --iso-volume value.
+            if [[ "$ISO_VOLUME_SET" != true ]]; then
+                ISO_VOLUME="${2// /}"
+            fi
+
             shift 2
 
             ;;
@@ -697,6 +683,7 @@ while [[ $# -gt 0 ]]; do
             [[ -n "${2:-}" ]] || die "Missing ISO volume after $1"
 
             ISO_VOLUME="$2"
+            ISO_VOLUME_SET=true
 
             shift 2
 
@@ -1011,7 +998,11 @@ configure_live_build() {
     # AUREON OS settings.
     # --------------------------------------------------------
 
-    ARCH="$ARCH" ./auto/config
+    ARCH="$ARCH" \
+    DISTRIBUTION="$DISTRIBUTION" \
+    PROJECT_NAME="$PROJECT_NAME" \
+    ISO_VOLUME="$ISO_VOLUME" \
+    ./auto/config
 
 
     success "live-build configuration completed."
@@ -1226,6 +1217,9 @@ verify_output() {
 
 release_cleanup() {
 
+    # release-clean.sh must not delete the log that is still being written.
+    export AUREON_ACTIVE_LOG="$LOG_FILE"
+
     if [[ "$SKIP_RELEASE_CLEAN" == true ]]; then
 
         info "Release cleanup skipped."
@@ -1274,20 +1268,22 @@ release_cleanup() {
         "Do you want to clean the repository for GitHub? (y/N): " \
         CLEAN
 
+    # Case-insensitive confirmation: accept y/yes, reject n/no/empty/other.
+    CLEAN_NORMALIZED="$(printf '%s' "$CLEAN" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 
-    if [[ "$CLEAN" =~ ^[Yy]$ ]]; then
-
-        step "Running GitHub release cleanup"
-
-        "$PROJECT_DIR/release-clean.sh"
-
-        success "Repository cleanup completed."
-
-    else
-
-        info "Repository cleanup skipped."
-
-    fi
+    case "$CLEAN_NORMALIZED" in
+        y|yes)
+            step "Running GitHub release cleanup"
+            "$PROJECT_DIR/release-clean.sh"
+            success "Repository cleanup completed."
+            ;;
+        n|no|"")
+            info "Repository cleanup skipped."
+            ;;
+        *)
+            warning "Unrecognized response '$CLEAN'; skipping repository cleanup."
+            ;;
+    esac
 
 }
 
@@ -1375,9 +1371,19 @@ main() {
     fi
 
 
-    check_root
-
     validate_architecture
+
+
+    # Dry-run only prints the resolved configuration; it must not require
+    # root privileges that are needed exclusively by the build stages.
+    if [[ "$DRY_RUN" == true ]]; then
+
+        dry_run
+
+    fi
+
+
+    check_root
 
     get_arch_packages
 
@@ -1387,13 +1393,6 @@ main() {
 
 
     cd "$PROJECT_DIR"
-
-
-    if [[ "$DRY_RUN" == true ]]; then
-
-        dry_run
-
-    fi
 
 
     print_banner

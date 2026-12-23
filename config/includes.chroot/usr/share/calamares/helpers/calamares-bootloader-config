@@ -14,8 +14,9 @@ fi
 
 echo "Running bootloader-config..."
 
-# Bootloader packages (grub-efi-amd64, grub-efi-amd64-signed, shim-signed, efibootmgr)
-# are pre-installed in the live system and copied to target via unpackfs.
+# Bootloader packages (grub-pc-bin for BIOS, grub-efi-amd64,
+# grub-efi-amd64-signed, shim-signed, efibootmgr for UEFI) are
+# pre-installed in the live system and copied to target via unpackfs.
 # No need to install them here.
 
 # Re-enable os-prober:

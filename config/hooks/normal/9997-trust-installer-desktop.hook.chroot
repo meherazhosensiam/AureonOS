@@ -17,14 +17,20 @@ else
 fi
 
 DESKTOP_FILE="/usr/share/applications/install-${PROJECT_ID}.desktop"
+SKEL_DESKTOP="/etc/skel/Desktop/install-${PROJECT_ID}.desktop"
 
-if [ -f "$DESKTOP_FILE" ]; then
-    # Mark as trusted for all users by setting the metadata
-    # This requires glib2.0-bin (gio) to be available
-    if command -v gio >/dev/null 2>&1; then
-        gio set "$DESKTOP_FILE" "metadata::trusted" true 2>/dev/null || true
-        echo "[ OK ] Installer desktop entry marked as trusted"
+# Ensure launchers are executable (required by GNOME desktop icon handlers).
+for f in "$DESKTOP_FILE" "$SKEL_DESKTOP"; do
+    if [ -f "$f" ]; then
+        chmod 755 "$f"
     fi
+done
+
+# Best-effort trust marking for the system applications entry. This does not
+# create per-user gvfs metadata in a chroot, but is harmless when supported.
+if [ -f "$DESKTOP_FILE" ] && command -v gio >/dev/null 2>&1; then
+    gio set "$DESKTOP_FILE" "metadata::trusted" true 2>/dev/null || true
+    echo "[ OK ] Installer desktop entry permissions/trust updated"
 fi
 
 exit 0

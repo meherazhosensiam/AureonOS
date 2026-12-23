@@ -1,293 +1,134 @@
-# AUREON OS - Desktop Configuration Documentation
+# AUREON OS — Desktop Configuration
 
 ## Overview
 
-This document explains how GNOME desktop configuration is applied in AUREON OS, covering both the live system and the installed system.
+GNOME settings are applied from system dconf databases installed by `config/includes.chroot/etc/dconf/`, then compiled during the build by `9999-aureon-compile-dconf.hook.chroot`. Settings reach both the live session and installed system through the chroot/squashfs.
 
----
+No live desktop session was started in the verification environment; see [`VERIFICATION.md`](VERIFICATION.md).
 
-## Configuration Layers
+## Configuration layers
 
-### 1. System-Wide dconf Databases (Primary)
+### 1. dconf databases
 
-**Location:** `/etc/dconf/db/` (compiled binary databases)
-**Source:** `/etc/dconf/db/*.d/` (text keyfiles)
+| Database | Profile | Applies to | Sources |
+|---|---|---|---|
+| `local` | `user` | All users | `etc/dconf/db/local.d/` |
+| `gdm` | `gdm` | Login screen | `etc/dconf/db/gdm.d/00-aureon-login.in` |
 
-| Database | Profile | Applies To | Source Files |
-|----------|---------|------------|--------------|
-| `local` | `user` | All users | `local.d/00-aureon-extensions`, `local.d/01-aureon-defaults`, `local.d/01-window-buttons`, `local.d/10-arcmenu-branding` |
-| `gdm` | `gdm` | GDM login screen | `gdm.d/00-aureon-login` |
+Profiles:
 
-**Mechanism:**
-1. Source files installed via `config/includes.chroot/etc/dconf/db/`
-2. `9999-aureon-compile-dconf.hook.chroot` runs `dconf update` during build
-3. Compiled databases copied to installed system via Calamares `unpackfs`
-4. dconf reads databases automatically based on profile
-
-**Profiles** (`/etc/dconf/profile/`):
-- `user`: `user-db:user` + `system-db:local`
-- `gdm`: `user-db:user` + `system-db:gdm`
-
-### 2. GSettings Schema Overrides
-
-**Location:** `/usr/share/glib-2.0/schemas/`
-**Mechanism:** XML schemas with default values, compiled with `glib-compile-schemas`
-**Usage:** Minimal in AUREON OS (mostly uses dconf instead)
-
-### 3. User Skeleton (/etc/skel)
-
-**Location:** `/etc/skel/`
-**Copied to:** New user home directories
-**Applied by:** `live-config` (live) / Calamares `users` module (installed)
-
-**Contents:**
-- `.bashrc` - Bash prompt, aliases, LS_COLORS
-- `.zshrc` - Zsh configuration
-- `.config/autostart/` - Disable evolution, gnome-software-service
-- `.config/gtk-3.0/settings.ini` - GTK3 settings
-- `.config/gtk-4.0/settings.ini` - GTK4 settings
-- `.config/tiling-assistant/` - Tiling Assistant layouts
-
-### 4. System-Wide XDG Autostart
-
-**Location:** `/etc/xdg/autostart/`
-**Applied to:** All users on login
-**Contents:**
-- `aureon-welcome.desktop` - Welcome app on first login
-- (Removed: evolution-data-server, gnome-software-service via 98-lightweight-startup)
-
----
-
-## Theme Configuration
-
-### Fluent Theme Suite (Installed by 9800-aureon-theme.hook.chroot)
-
-| Component | Theme Name | Path | dconf Key |
-|-----------|------------|------|-----------|
-| GTK Theme | Fluent-red-Dark / Fluent-red-Light | `/usr/share/themes/` | `gtk-theme` |
-| Icon Theme | Fluent-red | `/usr/share/icons/` | `icon-theme` |
-| Cursor Theme | Fluent-cursors | `/usr/share/icons/` | `cursor-theme` |
-
-### dconf Theme Settings
-
-**User Profile (local.d/01-aureon-defaults):**
-```ini
-[desktop/interface]
-gtk-theme='Fluent-red-Dark'
-icon-theme='Fluent-red'
-cursor-theme='Fluent-cursors'
-color-scheme='prefer-dark'
-font-name='Inter 10'
-document-font-name='Inter 10'
-monospace-font-name='JetBrains Mono 10'
-accent-color='red'
+```text
+/etc/dconf/profile/user: user-db:user, system-db:local
+/etc/dconf/profile/gdm:  user-db:user, system-db:gdm
 ```
 
-**GDM Profile (gdm.d/00-aureon-login):**
-```ini
-[org/gnome/desktop/interface]
-gtk-theme='Fluent-red-Dark'
-icon-theme='Fluent-red'
-cursor-theme='Fluent-cursors'
-color-scheme='prefer-dark'
+`local.d/` contains:
 
-[org/gnome/login-screen]
-logo='/usr/share/aureonos/assets/logo.png'
-background='/usr/share/backgrounds/aureon/dark.png'
+- `00-aureon-extensions` — single enabled-extension list (17 UUIDs)
+- `01-aureon-defaults.in` — full-path GSettings defaults (interface, background, shell, app folders, keybindings)
+- `10-*` — per-extension settings for the enabled extensions
+- `10-lockscreen-extension` — lockscreen background folder (empty default; no machine path)
+
+Templates ending in `.in` are substituted by `0010-project-identity-substitution.hook.chroot`.
+
+### 2. User skeleton (`/etc/skel`)
+
+Current files:
+
+- `.bashrc.in`, `.zshrc.in`
+- `.config/autostart/evolution-data-server.desktop`, `.config/autostart/gnome-software-service.desktop` (disabled entries)
+- `.config/gtk-3.0/settings.ini`, `.config/gtk-4.0/settings.ini`
+- `.config/fastfetch/` configuration
+- `.config/tiling-assistant/` layouts
+
+The previous machine-specific GTK bookmarks file was removed because it pointed at another user's home directory. GNOME Files still shows the standard XDG places.
+
+`.zshrc.in` adds `$HOME/.local/bin` to `PATH` instead of a builder-specific path.
+
+### 3. Autostart and services
+
+- `/etc/xdg/autostart/@PROJECT_ID@-welcome.desktop.in` launches `/usr/bin/@PROJECT_ID@-welcome` in GNOME.
+- systemd units: `aureon-cleanup.timer`, `@PROJECT_ID@-cleanup.service.in`, `clear-memory.service`.
+- No first-login installer-shortcut service exists in the current tree.
+
+## Themes and wallpapers
+
+`9800-aureon-theme.hook.chroot` installs and verifies:
+
+| Component | Installed name | dconf key |
+|---|---|---|
+| GTK theme (dark) | `Fluent-red-Dark` | `gtk-theme` |
+| Icon theme | `Fluent-red` | `icon-theme` |
+| Cursor theme | `Fluent-cursors` | `cursor-theme` |
+
+The hook also installs light GTK variants and keeps only the Fluent-red family to limit image size. `9999-aureon-compile-dconf.hook.chroot` runs last so compiled defaults reference installed themes.
+
+Wallpapers:
+
+- `/usr/share/backgrounds/aureon/dark.png`
+- `/usr/share/backgrounds/aureon/light.png`
+
+`01-aureon-defaults.in` sets the desktop and screensaver pictures; `00-aureon-login.in` sets the GDM logo and background to `/usr/share/aureonos/assets/logo.png` and the dark wallpaper.
+
+AUREON identity colors are `#D90429` (red), `#16A34A` (green), `#101820` (dark), and `#F8FAFC` (light). GNOME uses the named accent `red`; Calamares and GRUB use the hex palette.
+
+## GNOME Shell extensions
+
+29 extension directories are bundled under `/usr/share/gnome-shell/extensions/`; the following 17 are enabled by `00-aureon-extensions`:
+
+```text
+appindicatorsupport@rgcjonas.gmail.com
+arcmenu@arcmenu.com
+blur-my-shell@aunetx
+burn-my-windows@schneegans.github.com
+caffeine@patapon.info
+clipboard-indicator@tudmotu.com
+dash-to-panel@jderose9.github.com
+date-menu-formatter@marcinjakubowski.github.com
+gsconnect@andyholmes.github.io
+gtk4-ding@smedius.gitlab.com
+just-perfection-desktop@just-perfection
+lockscreen-extension@pratap.fastmail.fm
+perfect-fit@ryliov.work.com
+quick-settings-tweaks@qwreey
+tiling-assistant@leleat-on-github
+user-theme@gnome-shell-extensions.gcampax.github.com
+window-switcher@tbepdb
 ```
 
-**User Theme Extension (required for shell theme):**
-```ini
-[shell/extensions/user-theme]
-name='Fluent-red-Dark'
-```
+The dangling `ding@rastersoft.com` entry was removed; `gtk4-ding@smedius.gitlab.com` is the shipped implementation. Per-extension keys are split into `10-*` files; ArcMenu and dash-to-panel also have settings in `01-aureon-defaults.in`.
 
-### Wallpapers
+## Interface defaults
 
-**Location:** `/usr/share/backgrounds/aureon/`
-- `light.png` - Light mode wallpaper
-- `dark.png` - Dark mode wallpaper
+- Fonts: Inter 10 (UI), JetBrains Mono 10 (monospace).
+- Color scheme: `prefer-dark`.
+- Favorites: Terminal, Nautilus, Firefox ESR, Text Editor.
+- Window buttons: right-side minimize/maximize/close.
+- Night light: enabled with manual schedule.
+- Tiling Assistant provides Super+arrow/keypad layouts; GNOME edge tiling is disabled.
 
-**dconf Settings:**
-```ini
-[desktop/background]
-picture-uri='file:///usr/share/backgrounds/aureon/light.png'
-picture-uri-dark='file:///usr/share/backgrounds/aureon/dark.png'
+## Live vs installed users
 
-[desktop/screensaver]
-picture-uri='file:///usr/share/backgrounds/aureon/dark.png'
-picture-uri-dark='file:///usr/share/backgrounds/aureon/dark.png'
-```
+| | Live user | Installed user |
+|---|---|---|
+| Username | `aureon` from `bootappend-live` | Chosen in Calamares |
+| Home | `/home/aureon` | `/home/<username>` |
+| Skeleton | Copied by live-config | Copied by Calamares `users` |
+| dconf | System `local` database | Same database copied via `unpackfs` |
+| Autologin | Enabled for live session | Not enabled by Calamares |
 
----
+## Customization
 
-## GNOME Shell Extensions
+1. Change theme defaults in both `local.d/01-aureon-defaults.in` and `gdm.d/00-aureon-login.in`.
+2. Change the enabled extension set only in `local.d/00-aureon-extensions`; add per-extension keys in a matching `10-*` file.
+3. Replace wallpaper files under `/usr/share/backgrounds/aureon/`.
+4. Rebuild, then verify inside a booted session.
 
-### Enabled Extensions (via dconf system database)
-
-| Extension | UUID | Source | Purpose |
-|-----------|------|--------|---------|
-| Dash to Panel | dash-to-panel@jderose9.github.com | Bundled | Taskbar-style panel |
-| ArcMenu | arcmenu@arcmenu.com | Bundled | Advanced app menu |
-| Date Menu Formatter | date-menu-formatter@marcinjakubowski.github.com | Bundled | Custom date format |
-| Tiling Assistant | tiling-assistant@leleat-on-github | Bundled | Window tiling |
-| Just Perfection | just-perfection-desktop@just-perfection | Bundled | Shell customization |
-| AppIndicator Support | appindicatorsupport@rgcjonas.gmail.com | Bundled | System tray icons |
-| Clipboard Indicator | clipboard-indicator@tudmotu.com | Bundled | Clipboard history |
-| Quick Settings Tweaks | quick-settings-tweaks@qwreey | Bundled | Quick settings customization |
-| User Theme | user-theme@gnome-shell-extensions.gcampax.github.com | Package | Load shell themes |
-
-### Extension Configuration (in 01-aureon-defaults)
-
-Each extension has a `[shell/extensions/<name>]` section with its settings. Key configurations:
-
-**Dash to Panel:** Panel layout, transparency, behavior
-**ArcMenu:** Custom logo, layout, pinned apps, hotkeys
-**Tiling Assistant:** Keybindings, window gaps, focus hints
-**Just Perfection:** Support notifier version
-
----
-
-## Font Configuration
-
-**Installed Fonts (packages):**
-- `fonts-inter` - UI font
-- `fonts-jetbrains-mono` - Monospace font
-- `fonts-dejavu*` - Fallback fonts
-- `fonts-noto*` - International/CJK/Emoji
-- `fonts-lohit-beng-bengali` - Bengali
-- `fonts-hosny-amiri` - Arabic
-- `fonts-thai-tlwg` - Thai
-- `fonts-indic` - Indic scripts
-
-**dconf Font Settings:**
-```ini
-font-name='Inter 10'
-document-font-name='Inter 10'
-monospace-font-name='JetBrains Mono 10'
-```
-
----
-
-## Favorite Applications (Dash/Panel)
-
-**dconf Setting:** `[shell] favorite-apps`
-```ini
-favorite-apps=[
-  'org.gnome.Terminal.desktop',
-  'com.aureon.SecurityCenter.desktop',
-  'org.gnome.Nautilus.desktop',
-  'firefox-esr.desktop',
-  'org.gnome.TextEditor.desktop'
-]
-```
-
----
-
-## App Grid Layout
-
-**dconf Setting:** `[shell] app-picker-layout`
-Organizes applications into folders (System, Utilities) and custom positions.
-
----
-
-## Window Management
-
-**Button Layout:** `:minimize,maximize,close` (right side)
-**Keybindings:** Custom tiling keys via Tiling Assistant (Super+arrows, Super+Keypad)
-**Edge Tiling:** Disabled (handled by Tiling Assistant)
-
----
-
-## Night Light
-
-**Enabled:** Yes (`night-light-enabled=true`)
-**Schedule:** Manual (`night-light-schedule-automatic=false`)
-
----
-
-## Live User vs Installed User
-
-### Live User (created by live-config)
-- Username: `aureon` (from boot param `username=aureon`)
-- Full name: `AureonOS Live User`
-- Home: `/home/aureon`
-- Gets `/etc/skel` copied at boot
-- System dconf databases apply immediately
-- Auto-login configured via live-boot
-
-### Installed User (created by Calamares)
-- Username: User-defined during install
-- Home: `/home/<username>`
-- Gets `/etc/skel` copied by Calamares
-- System dconf databases apply (copied via unpackfs)
-- No auto-login by default
-
----
-
-## First Login Experience
-
-1. **Welcome App** (`aureon-welcome.desktop` in `/etc/xdg/autostart/`)
-   - Runs on first login for any user
-   - Creates marker `~/.config/aureon/welcome-complete`
-   - Multi-language support (EN, BN, HI, FR, DE)
-
-2. **Extensions Loaded** - Enabled via system dconf
-3. **Theme Applied** - Fluent theme via dconf + user-theme extension
-4. **Panel/Dash** - Dash to Panel + ArcMenu configured
-
----
-
-## Customization Points
-
-### To Change Theme
-1. Update `9800-aureon-theme.hook.chroot` or replace theme files
-2. Update `gtk-theme`, `icon-theme`, `cursor-theme` in:
-   - `config/includes.chroot/etc/dconf/db/local.d/01-aureon-defaults`
-   - `config/includes.chroot/etc/dconf/db/gdm.d/00-aureon-login`
-   - `config/includes.chroot/etc/dconf/db/local.d/01-aureon-defaults` → `[shell/extensions/user-theme]`
-3. Rebuild
-
-### To Add Extension
-1. Copy to `config/includes.chroot/usr/share/gnome-shell/extensions/<uuid>/`
-2. Add UUID to `config/includes.chroot/etc/dconf/db/local.d/00-aureon-extensions`
-3. Add configuration section to `01-aureon-defaults` if needed
-4. Rebuild
-
-### To Change Wallpaper
-1. Replace files in `config/includes.chroot/usr/share/backgrounds/aureon/`
-2. Update `picture-uri` / `picture-uri-dark` in dconf files
-3. Rebuild
-
-### To Modify Favorite Apps
-1. Edit `favorite-apps` in `config/includes.chroot/etc/dconf/db/local.d/01-aureon-defaults`
-2. Rebuild
-
----
-
-## Verification Commands
+## Static verification
 
 ```bash
-# Check compiled dconf databases
-ls -la /etc/dconf/db/
-
-# Read system settings
-dconf dump / | grep -E "(gtk-theme|icon-theme|cursor-theme|enabled-extensions)"
-
-# Check GDM settings
-sudo -u gdm dconf dump /
-
-# Verify extensions
-ls /usr/share/gnome-shell/extensions/
-
-# Check Plymouth theme
-plymouth-set-default-theme --list
-cat /etc/plymouth/plymouthd.conf
-
-# Check initramfs for Plymouth
-lsinitramfs /boot/initrd.img-$(uname -r) | grep plymouth
+dconf compile /tmp/aureon-local.db config/includes.chroot/etc/dconf/db/local.d
+grep -o "'[^']*'" config/includes.chroot/etc/dconf/db/local.d/00-aureon-extensions | wc -l
 ```
 
----
-
-*Last updated: 2026-08-29*
+Runtime verification commands (`gsettings get ...`, `gio info`, extension list) require a booted GNOME session and are listed as untested in [`VERIFICATION.md`](VERIFICATION.md).

@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 
-if systemctl list-unit-files | grep -q usbguard.service; then
-    systemctl enable usbguard.service
-else
-    echo "USBGuard service not found, skipping..."
-fi
+# USBGuard is installed but not enabled by default.
+# Enabling it without a vetted policy can block keyboards/mice and other
+# USB devices on real hardware. Administrators can enable it after
+# generating an appropriate policy: usbguard generate-policy > /etc/usbguard/rules.conf
+echo "USBGuard installed but not enabled by default (no policy shipped)."

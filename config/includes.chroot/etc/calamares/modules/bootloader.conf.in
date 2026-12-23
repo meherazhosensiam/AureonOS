@@ -26,7 +26,10 @@ timeout: "10"
 # GRUB functionality (notably grub-probe) to work. As needed, you may use
 # complete paths like `/usr/bin/efibootmgr` for the executables.
 #
-grubInstall: "grub-install"
+# AUREON diagnostics wrapper: calls /usr/sbin/grub-install unchanged and
+# logs stdout/stderr, target, device and exit status on failure without
+# adding --force or altering Calamares' disk selection.
+grubInstall: "/usr/lib/aureon/calamares-grub-install"
 grubMkconfig: "grub-mkconfig"
 grubCfg: "/boot/grub/grub.cfg"
 grubProbe: "grub-probe"

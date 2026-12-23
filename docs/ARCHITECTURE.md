@@ -1,349 +1,152 @@
-# AUREON OS - Project Architecture Documentation
+# AUREON OS — Architecture
 
-## Overview
+This document maps the current source tree after the `refactor/audit` remediation. It describes what exists on disk and how components interact. It is not a claim that an ISO was built or booted; see [`VERIFICATION.md`](VERIFICATION.md) for executed checks.
 
-AUREON OS is a Debian-based live operating system built with `live-build`. It provides a customized GNOME desktop environment with security-focused tools, custom theming, and a Calamares-based installer.
+## 1. Build and runtime model
 
-**Base Distribution:** Debian 13 (Trixie)  
-**Architecture:** amd64 (primary)  
-**Desktop Environment:** GNOME 48  
-**Build Tool:** live-build 20250505+deb13u1  
-**Installer:** Calamares 3.3.14  
-
----
-
-## Repository Structure
-
-```
-AureonOS/
-│
-├── auto/
-│   └── config                    # Live-build architecture configuration (single source of truth)
-│
-├── config/
-│   ├── common                    # Common live-build options (all stages)
-│   ├── chroot                    # Chroot stage options
-│   ├── binary                    # Binary stage options
-│   ├── bootstrap                 # Bootstrap stage options
-│   ├── source                    # Source build options
-│   │
-│   ├── package-lists/
-│   │   ├── aureon.list.chroot    # Main package list (GNOME, tools, themes, etc.)
-│   │   └── live.list.chroot      # Live system packages (live-boot, live-config)
-│   │
-│   ├── hooks/
-│   │   ├── normal/               # Chroot hooks (run during chroot stage, numbered 0000-9999)
-│   │   └── live/                 # Live hooks (run during chroot stage after normal, numbered 0000-9999)
-│   │
-│   ├── includes.chroot/          # Files copied to chroot (becomes live system rootfs)
-│   │   ├── etc/
-│   │   │   ├── dconf/            # dconf system databases and profiles
-│   │   │   ├── calamares/        # Calamares installer configuration
-│   │   │   ├── plymouth/         # Plymouth boot splash configuration
-│   │   │   ├── skel/             # User skeleton (copied to new user home dirs)
-│   │   │   ├── xdg/              # System-wide XDG autostart
-│   │   │   └── ...
-│   │   ├── usr/
-│   │   │   ├── share/
-│   │   │   │   ├── gnome-shell/extensions/  # Custom GNOME extensions
-│   │   │   │   ├── plymouth/themes/         # Plymouth themes
-│   │   │   │   ├── backgrounds/             # Wallpapers
-│   │   │   │   └── aureonos/                # AUREON assets (logo, etc.)
-│   │   │   ├── bin/                        # Custom scripts (aureon-welcome)
-│   │   │   └── local/lib/calamares/        # Calamares helper scripts
-│   │   └── ...
-│   │
-│   ├── includes.binary/          # Files copied to binary image (ISO root)
-│   │   └── boot/grub/grub.cfg    # GRUB configuration for live boot
-│   │
-│   ├── includes.chroot_after_packages/  # Copied after package installation
-│   └── includes.chroot_before_packages/ # Copied before package installation
-│
-├── build.sh                      # Main build script (wrapper for live-build)
-├── release-clean.sh              # Repository cleanup for releases
-├── logs/                         # Build logs
-├── chroot/                       # Live-build chroot workspace (generated)
-├── binary/                       # Live-build binary workspace (generated)
-├── cache/                        # Live-build cache (generated)
-├── .build/                       # Live-build state (generated)
-└── docs/                         # Documentation (this directory)
+```text
+config/project.conf
+        │ identity, version, base distribution
+        ▼
+build.sh ──► auto/config ──► lb config ──► lb build ──► ISO + SHA256
+   │                                            │
+   │                                            ├─ config/package-lists/*.chroot
+   │                                            ├─ config/hooks/{normal,live}/
+   │                                            ├─ config/includes.chroot/
+   │                                            ├─ config/includes.binary/
+   │                                            └─ config/bootloaders/
+   └─► release-clean.sh (optional, post-build)
 ```
 
----
+- `build.sh` is automation, not configuration. It resolves CLI options, checks dependencies, optionally runs `lb clean`, calls `auto/config`, runs `lb build`, names the ISO, writes the checksum, and optionally invokes `release-clean.sh`.
+- `auto/config` is the live-build configuration source of truth. It sources `config/project.conf` and forwards CLI overrides for distribution, name, and ISO volume.
+- `config/common`, `config/binary`, `config/chroot`, `config/bootstrap`, and `config/source` are generated `lb config` snapshots. Do not edit them by hand; `auto/config` regenerates them.
+- `binary/`, `chroot/`, `cache/`, `.build/`, and `logs/` are generated outputs.
 
-## Build Pipeline
+## 2. Directory map
 
-The build process follows the standard live-build stages:
+| Path | Role | Source / generated |
+|---|---|---|
+| `auto/config` | `lb config` invocation: suite `trixie`, `amd64` default, archive areas, boot parameters, ISO metadata, no Debian Installer | Source |
+| `auto/clean` | Thin `lb clean` wrapper | Source |
+| `config/project.conf` | Canonical `PROJECT_NAME`, `PROJECT_ID`, `PROJECT_USERNAME`, `PROJECT_VERSION`, `BASE_DISTRIBUTION` | Source |
+| `config/package-lists/aureon.list.chroot` | Main package set: GNOME, GDM3, Calamares, Plymouth, Firefox ESR, fonts, security/networking tools, Flatpak, guest utilities | Source |
+| `config/package-lists/live.list.chroot` | Live-boot/live-config packages | Source |
+| `config/hooks/normal/` | 32 build-time chroot hooks: sudo, launcher, mtab, locales, apt caches, reproducibility cleanup, branding cleanup, wallpaper cleanup | Source |
+| `config/hooks/live/` | 17 later chroot-stage hooks: project-config refresh, placeholder substitution, Plymouth, GDM, local `.deb` install, Fluent themes, services, dconf compile | Source |
+| `config/includes.chroot/` | Runtime files: dconf databases, Calamares config/branding, skel, systemd units, wallpapers, logo, Plymouth theme, shell extensions | Source |
+| `config/includes.chroot/usr/share/gnome-shell/extensions/` | 29 bundled extensions; 17 are enabled by dconf | Source |
+| `config/includes.binary/boot/grub/grub.cfg` | Live ISO GRUB menu | Source |
+| `config/bootloaders/` | GRUB theme and Syslinux/Isolinux menu fragments | Source |
+| `build.sh`, `release-clean.sh` | Build and maintenance automation | Source |
+| `docs/` | Architecture, build, hooks, installer, desktop, and verification documentation | Source |
+| `tests/` | Static validation helpers | Source |
+| `PROJECT_STATE.md` | Session continuity: verified state, decisions, open issues | Source |
+| `applications.png`, `desktop.png` | Repository screenshots | Source |
 
-### 1. Configuration (`lb config` / `auto/config`)
-- Reads `config/common`, `config/chroot`, `config/binary`, `config/bootstrap`
-- `auto/config` is the single source of truth, invoked with `ARCH` environment variable
-- Sets up symlinks for hooks in `config/hooks/`
+Empty live-build placeholder directories (`apt/`, `archives/`, `debian-installer/`, `preseed/`, `rootfs/`, `packages/`, `packages.binary/`, `packages.chroot/`, `includes.installer/`, `includes.source/`) are retained because live-build expects the layout; they carry no custom configuration.
 
-### 2. Bootstrap (`lb bootstrap`)
-- Debootstraps minimal Debian system
-- Uses mirrors from config
-- Caches bootstrap for faster rebuilds
+## 3. Hook responsibilities and ordering
 
-### 3. Chroot Stage (`lb chroot`)
-This is where most customization happens:
+Hooks are executable scripts named `NNNN-name.hook.chroot`. Lower numbers run first; normal-stage hooks run before live-stage hooks. Both stages execute inside the build chroot.
 
-**3a. Package Installation**
-- Installs packages from `config/package-lists/*.list.chroot`
-- Runs `apt-get update` and `apt-get install`
+### Key normal hooks
 
-**3b. Includes Copying**
-- `config/includes.chroot_before_packages/` → chroot (before packages)
-- `config/includes.chroot/` → chroot (after packages, main includes)
-- `config/includes.chroot_after_packages/` → chroot (after packages)
+| Hook | Responsibility |
+|---|---|
+| `0400-default-user-sudo` | Adds the configured live user to sudo |
+| `0450-remove-old-calamares-launcher` | Removes obsolete launcher filenames |
+| `0500-calamares-launcher` | Creates `/usr/share/applications/install-${PROJECT_ID}.desktop` and icon |
+| `1000`–`1020` | mtab symlink, cryptsetup initramfs support, locale generation |
+| `5000`–`5050` | apt/xapian/GLX/plocate/NVIDIA caches, dracut configuration |
+| `8000`–`8110` | Reproducibility cleanup: logs, machine IDs, host keys, temp files, udev rules |
+| `9000`–`9020` | Cache removal: GNOME icons, Python bytecode, man pages |
+| `9985` | `/tmp` mount hardening |
+| `9990` | Removes firmware installer entries |
+| `9995` | Removes Debian branding |
+| `9997` | Marks the installer launcher trusted with `gio` |
+| `9999` | Removes stock GNOME wallpapers |
 
-**3c. Hooks Execution (Critical Order)**
-Hooks run in lexical order by filename:
+### Key live hooks
 
-**Normal Hooks** (`config/hooks/normal/`):
-```
-0200-gnome-window-buttons.chroot       # Window button layout (legacy)
-0400-default-user-sudo.chroot          # Sudo configuration
-0450-remove-old-calamares-launcher.chroot  # Remove old launcher
-0500-calamares-launcher.chroot         # Fix launcher permissions
-1000-create-mtab-symlink.hook.chroot   # /etc/mtab symlink
-1010-enable-cryptsetup.hook.chroot     # Cryptsetup
-1020-create-locales-files.hook.chroot  # Locale generation
-5000-update-apt-file-cache.hook.chroot # APT file cache
-5010-update-apt-xapian-index.hook.chroot # APT xapian index
-5020-update-glx-alternative.hook.chroot  # GLX alternatives
-5030-update-plocate-database.hook.chroot # plocate database
-5040-update-nvidia-alternative.hook.chroot # NVIDIA alternatives
-5050-dracut.hook.chroot                # Dracut initramfs (if used)
-8000-remove-adjtime-configuration.hook.chroot
-8010-remove-backup-files.hook.chroot
-8020-remove-dbus-machine-id.hook.chroot
-8030-truncate-log-files.hook.chroot
-8040-remove-mdadm-configuration.hook.chroot
-8050-remove-openssh-server-host-keys.hook.chroot
-8060-remove-systemd-machine-id.hook.chroot
-8070-remove-temporary-files.hook.chroot
-8080-reproducible-glibc.hook.chroot
-8090-remove-ssl-cert-snakeoil.hook.chroot
-8100-remove-udev-persistent-cd-rules.hook.chroot
-8110-remove-udev-persistent-net-rules.hook.chroot
-9000-remove-gnome-icon-cache.hook.chroot
-9010-remove-python-pyc.hook.chroot
-9020-remove-man-cache.hook.chroot
-99-set-plymouth-theme.hook.chroot      # ← Plymouth theme + initramfs
-9985-tmp-mount-hardening.hook.chroot   # /tmp hardening via systemd
-9995-aureon-branding-cleanup.hook.chroot # Remove Debian branding
-9998-set-display-manager.hook.chroot   # Enable GDM
-9999-remove-gnome-wallpapers.chroot    # Remove unwanted wallpapers
-```
+| Hook | Responsibility |
+|---|---|
+| `0005-copy-project-config` | Refreshes `/etc/aureon/project.conf` from `/live-build/config/project.conf` |
+| `0010-project-identity-substitution` | Replaces `@PROJECT_*@` placeholders in `.in`/`.template` files |
+| `0010-disable-kexec-tools`, `0050-disable-sysvinit-tmpfs` | Debconf and legacy tmpfs adjustments |
+| `0011-set-plymouth-theme` | Sets the AUREON Plymouth theme and rebuilds initramfs |
+| `0012-set-display-manager` | Enables GDM |
+| `9700-install-custom-packages` | Installs local `.deb` packages from `/usr/local/share/aureon/packages/` |
+| `9800-aureon-theme` | Installs and verifies Fluent GTK/icon/cursor themes |
+| `98-*` | Lightweight startup, zsh default, service stripping |
+| `99-*` | Flatpak, cleanup timer, memory cleanup, USBGuard |
+| `9998-aureon-terminal-profile` | Terminal profile defaults |
+| `9999-aureon-compile-dconf` | Compiles dconf databases last, after themes exist |
 
-**Live Hooks** (`config/hooks/live/`):
-```
-0010-disable-kexec-tools.hook.chroot
-0050-disable-sysvinit-tmpfs.hook.chroot
-9700-install-custom-packages.hook.chroot  # Local .deb packages
-98-lightweight-startup.hook.chroot      # Disable unneeded autostart
-98-set-zsh-default.hook.chroot          # Set Zsh as default shell
-98-strip-services.hook.chroot           # Disable unneeded services
-9800-aureon-theme.hook.chroot           # ← Install Fluent GTK/Icon/Cursor themes
-99-configure-flatpak.hook.chroot        # Add Flathub remote
-99-enable-cleanup-timer.hook.chroot     # Enable cleanup timer
-99-enable-clear-memory.hook.chroot      # Enable memory clearing
-99-fix-menus.hook.chroot                # Create security tool launchers
-99-usbguard.hook.chroot                 # Enable USBGuard
-9999-aureon-compile-dconf.hook.chroot   # ← Compile dconf database (LAST)
+### Critical dependencies
+
+```text
+0005 project config ──► 0010 placeholder substitution ──► dconf/Calamares/GDM
+9800 theme install ──► 9999 dconf compile
+0500 launcher create ──► 9997 trust launcher ──► Calamares shellprocess cleanup
+0011 Plymouth theme ──► initramfs ──► boot splash
 ```
 
-**Critical Hook Dependencies:**
-- `99-set-plymouth-theme` (normal) runs BEFORE `9800-aureon-theme` (live) - OK, Plymouth independent
-- `9800-aureon-theme` installs Fluent themes REQUIRED by dconf settings
-- `9999-aureon-compile-dconf` runs LAST, AFTER themes installed - CORRECT
-- The old `9999-import-dconf.hook.chroot` (normal) was REMOVED - it ran too early
+The duplicate live-stage `9997` trust hook and `0090` initramfs hook were removed; one copy of each responsibility remains.
 
-### 4. Binary Stage (`lb binary`)
-- Creates squashfs filesystem from chroot
-- Copies kernel/initramfs to `binary/live/`
-- Installs bootloader (GRUB for BIOS, GRUB-EFI for UEFI)
-- Runs binary hooks (if any)
-- Builds ISO image
+## 4. Identity and desktop configuration flow
 
-### 5. ISO Output
-- `live-image-amd64.hybrid.iso` → renamed to `AureonOS-<version>-<arch>.iso`
-- SHA256 checksum generated
+- `config/project.conf` is the canonical identity table.
+- `0005-copy-project-config.hook.chroot` makes it available at `/etc/aureon/project.conf`.
+- `0010-project-identity-substitution.hook.chroot` substitutes `@PROJECT_NAME@`, `@PROJECT_ID@`, `@PROJECT_USERNAME@`, `@PROJECT_VERSION@`, and related values in shipped templates.
+- `config/includes.chroot/etc/dconf/db/local.d/` contains the user-system defaults; `gdm.d/` contains login-screen defaults. `profile/user` and `profile/gdm` select those databases.
+- `config/includes.chroot/etc/dconf/db/local.d/00-aureon-extensions` is the single enabled-extension list; per-extension settings live in `10-*` files.
+- AUREON wallpapers are under `/usr/share/backgrounds/aureon/`; logo assets are under `/usr/share/aureonos/assets/`.
+- Plymouth defaults to `Theme=aureon` in `/etc/plymouth/plymouthd.conf`; the theme source is under `/usr/share/plymouth/themes/aureon/`.
+- GRUB live-menu branding is in `config/bootloaders/` and `config/includes.binary/boot/grub/grub.cfg`.
 
----
+## 5. Calamares flow
 
-## Configuration Systems
+Configuration root: `config/includes.chroot/etc/calamares/`.
 
-### 1. dconf (GNOME Settings)
-**System Databases** (compiled, apply to all users):
-- `/etc/dconf/db/local` - Main user settings (compiled from `/etc/dconf/db/local.d/`)
-- `/etc/dconf/db/gdm` - GDM login screen settings (compiled from `/etc/dconf/db/gdm.d/`)
+| File | Role |
+|---|---|
+| `settings.conf` | Module search paths and Show/Exec sequences |
+| `modules/unpackfs.conf` | Copies `/run/live/medium/live/filesystem.squashfs` to the target |
+| `modules/users.conf` | User groups, sudo, Zsh default shell, no root password |
+| `modules/displaymanager.conf` | Display-manager candidates including GDM |
+| `modules/plymouthcfg.conf` | Sets the AUREON splash on the target |
+| `modules/shellprocess.conf` | Runs `remove-installer-launcher.sh` with `dontChroot: true` |
+| `modules/welcome.conf`, `mount.conf`, `fstab.conf`, `machineid.conf`, `bootloader.conf.in`, `finished.conf` | Remaining install steps |
+| `branding/aureon/` | `branding.desc.in`, `show.qml.in`, logo/welcome images, stylesheet |
 
-**Profiles** (tell dconf which databases to use):
-- `/etc/dconf/profile/user` → `user-db:user` + `system-db:local`
-- `/etc/dconf/profile/gdm` → `user-db:user` + `system-db:gdm`
+The cleanup script at `config/includes.chroot/usr/local/lib/calamares/remove-installer-launcher.sh` removes the generated launcher, skel copy, and hicolor icon from `/target` before unmount.
 
-**Source Files** (in `config/includes.chroot/etc/dconf/db/`):
-- `local.d/00-aureon-extensions` - Enabled GNOME extensions
-- `local.d/01-aureon-defaults` - All desktop settings (theme, fonts, favorites, etc.)
-- `local.d/01-window-buttons` - Window button layout
-- `local.d/10-arcmenu-branding` - ArcMenu logo override
-- `gdm.d/00-aureon-login` - GDM login screen branding
+Branding is also present under `config/includes.chroot/usr/share/calamares/branding/aureon/`; its role is consolidated in [`CALAMARES.md`](CALAMARES.md).
 
-**Compilation:** `9999-aureon-compile-dconf.hook.chroot` runs `dconf update` with temporary machine ID.
+## 6. Custom applications and services
 
-### 2. Plymouth (Boot Splash)
-**Theme:** `aureon` (custom script-based theme)
-**Files:** `config/includes.chroot/usr/share/plymouth/themes/aureon/`
-**Configuration:** `/etc/plymouth/plymouthd.conf` → `Theme=aureon`
-**Activation:** 
-- Live: `99-set-plymouth-theme.hook.chroot` runs `plymouth-set-default-theme -R`
-- Install: Calamares `plymouthcfg` module
-**GRUB:** `quiet splash` in kernel cmdline (config/includes.binary/boot/grub/grub.cfg)
+- `usr/local/bin/` contains the system cleanup helper, Tor helper, and a legacy `install-extensions.sh`. The latter has no build/runtime references and is retained pending an explicit removal decision.
+- systemd units under `etc/systemd/system/` and `etc/systemd/user/` implement cleanup timers and memory cleanup; no first-login installer shortcut service exists in the current tree.
 
-### 3. Calamares (Installer)
-**Configuration:** `config/includes.chroot/etc/calamares/`
-- `settings.conf` - Main configuration, module sequence
-- `modules/*.conf` - Per-module settings
-- `branding/aureon/` - AUREON branding (logo, welcome screen, styles)
+## 7. Duplication and simplification status
 
-**Module Sequence** (exec phase):
-1. `partition` → `mount` → `unpackfs` (copies live squashfs to target)
-2. `luksbootkeyfile` → `machineid` → `fstab`
-3. `locale` → `keyboard` → `localecfg`
-4. `users` → `displaymanager` → `networkcfg`
-5. `hwclock` → `services-systemd`
-6. `bootloader` → `grubcfg`
-7. `plymouthcfg` → `initramfscfg` → `initramfs`
-8. `shellprocess_cleanup` → `umount`
+| Area | Current decision |
+|---|---|
+| Identity values | Centralized in `config/project.conf`; chroot copy refreshed at build time |
+| Trust/initramfs hooks | Duplicates removed; one implementation per responsibility |
+| Plymouth theme | Single default in `plymouthd.conf`; one theme-setting hook |
+| Dconf appearance command | Dangling `@PROJECT_ID@-appearance` replaced with `gnome-tweaks` |
+| Personal `/home/...` paths | Removed from shipped config |
+| Legacy `config/chroot_local-includes/` | Removed; live-build uses `config/includes.chroot/` |
+| Calamares branding | Duplicated under `etc/` and `usr/share/`; kept until an install test confirms which path Calamares loads |
+| Bundled extensions | 29 shipped, 17 enabled; unused ones retained until a package-size review is performed |
+| Generated `config/*` snapshots | Kept as live-build artifacts; `auto/config` remains authoritative |
 
-**Post-Install Cleanup:** `shellprocess_cleanup` runs `/usr/local/lib/calamares/remove-installer-launcher.sh` (dontChroot: true) to remove the "Install AUREON OS" launcher from the installed system.
+## 8. Known open issues
 
-### 4. GNOME Extensions
-**Custom Extensions** (bundled in `includes.chroot/usr/share/gnome-shell/extensions/`):
-- dash-to-panel@jderose9.github.com (v73)
-- arcmenu@arcmenu.com (v73)
-- date-menu-formatter@marcinjakubowski.github.com (v19)
-- tiling-assistant@leleat-on-github (v54)
-- just-perfection-desktop@just-perfection (v36)
-- appindicatorsupport@rgcjonas.gmail.com (v64)
-- clipboard-indicator@tudmotu.com (v71)
-- quick-settings-tweaks@qwreey (v30)
-
-**System Extension** (from package):
-- user-theme@gnome-shell-extensions.gcampax.github.com (from `gnome-shell-extension-user-theme`)
-
-**Enablement:** Via dconf `org.gnome.shell.enabled-extensions` in system database (local).
-
-**Version Compatibility:** All extensions declare support for GNOME 48+. Version matching uses prefix matching ("48" matches "48.7").
-
-### 5. User Configuration
-**Skeleton** (`/etc/skel/`):
-- `.bashrc`, `.zshrc` - Shell configuration with AUREON branding
-- `.config/autostart/` - Disable evolution-data-server, gnome-software-service
-- `.config/gtk-3.0/`, `.config/gtk-4.0/` - GTK settings
-- `.config/tiling-assistant/` - Tiling Assistant layout config
-
-**Live User:** Created by `live-config` at boot (`username=aureon` from boot params)
-
-**Installed User:** Created by Calamares `users` module, gets skeleton copied.
-
----
-
-## Key Design Decisions
-
-1. **Single dconf Compilation:** Only one hook (`9999-aureon-compile-dconf`) compiles the database, running AFTER theme installation. Removed early compilation that produced incomplete database.
-
-2. **Calamares Module Cleanup:** Removed references to non-existent modules (`dpkg-unsafe-io`, `sources-media`, `bootloader-config`). Simplified sequence to only use available modules.
-
-3. **Plymouth in Initramfs:** Theme set during chroot hooks with `-R` flag to regenerate initramfs. Theme files copied via includes before hooks run.
-
-4. **Extension Management:** Bundled extensions in includes.chroot (not packages) for version control. System extension (user-theme) via package.
-
-5. **Branding Persistence:** Calamares `unpackfs` copies entire live filesystem, so all `/etc/dconf/`, `/usr/share/plymouth/`, `/etc/skel/` settings transfer to installed system.
-
-6. **Hook Numbering:** Normal hooks (0000-9999) run before live hooks (0000-9999). Critical dependencies encoded in numbering.
-
----
-
-## Live vs Installed System Configuration
-
-| Component | Live System | Installed System |
-|-----------|-------------|------------------|
-| dconf databases | Compiled in chroot, in squashfs | Copied via unpackfs, work immediately |
-| Plymouth theme | In initramfs (set by hook) | Set by Calamares plymouthcfg module |
-| GNOME extensions | Enabled via system dconf | Same (copied filesystem) |
-| User skeleton | Applied by live-config | Applied by Calamares users module |
-| Machine ID | Temporary (build only) | Generated on first boot |
-| Installer launcher | Present (`install-aureon.desktop`) | Removed by shellprocess_cleanup |
-
----
-
-## Building
-
-```bash
-# Standard build
-sudo ./build.sh
-
-# Clean build
-sudo ./build.sh --clean
-
-# Custom version/arch
-sudo ./build.sh --version 1.1 --arch amd64
-
-# Dry run (show config only)
-sudo ./build.sh --dry-run
-```
-
-**Requirements:** Root, live-build, debootstrap, xorriso, squashfs-tools, dosfstools, mtools, git, curl, grub packages.
-
----
-
-## Troubleshooting
-
-### dconf settings not applying
-- Verify `dconf update` ran: check `/etc/dconf/db/local` exists and is recent
-- Check profile: `/etc/dconf/profile/user` should reference `system-db:local`
-- Ensure themes exist: `ls /usr/share/themes/Fluent-red-Dark`
-
-### Plymouth not showing
-- Check initramfs: `lsinitramfs /boot/initrd.img-* | grep plymouth`
-- Verify GRUB cmdline has `quiet splash`
-- Check `plymouth-set-default-theme -R` ran successfully
-
-### Calamares modules failing
-- Check module names match `/usr/lib/x86_64-linux-gnu/calamares/modules/`
-- Verify all referenced modules have `.conf` files in `/etc/calamares/modules/`
-- Check Calamares log: `~/.cache/calamares/session.log`
-
-### Extensions not enabled
-- Verify UUIDs in `00-aureon-extensions` match extension `metadata.json`
-- Check GNOME Shell version compatibility
-- Restart GNOME Shell (Alt+F2, r) or re-login
-
----
-
-## Maintenance
-
-### Adding a New Package
-1. Add to `config/package-lists/aureon.list.chroot`
-2. Rebuild
-
-### Adding a GNOME Extension
-1. Copy extension to `config/includes.chroot/usr/share/gnome-shell/extensions/<uuid>/`
-2. Add UUID to `config/includes.chroot/etc/dconf/db/local.d/00-aureon-extensions`
-3. Rebuild (dconf recompiles automatically)
-
-### Changing Theme
-1. Modify `9800-aureon-theme.hook.chroot` or replace theme files in includes
-2. Update dconf references in `01-aureon-defaults` and `gdm.d/00-aureon-login`
-3. Rebuild
-
-### Updating Calamares Config
-1. Modify files in `config/includes.chroot/etc/calamares/`
-2. Rebuild
-
----
-
-*Generated from AUREON OS repository inspection. Last updated: 2026-08-29*
+- No ISO build, QEMU boot, or Calamares install has been executed in this environment; tool and privilege limitations are documented in [`VERIFICATION.md`](VERIFICATION.md).
+- `arm64` is not supported despite older documentation; docs now state `amd64`, `i386`, and `armhf`.
+- Branding color consistency is being reconciled with `#D90429` / `#16A34A`.
+- No GitHub Actions workflow is present; the orphan npm publishing template was removed because it had no root `package.json` or build integration.
+- Security Center was removed from the image (no source, no packaged artifact shipped).

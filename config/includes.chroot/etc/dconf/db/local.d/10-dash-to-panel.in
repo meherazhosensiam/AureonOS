@@ -1,11 +1,12 @@
+# Dash to Panel
+# Invalid/obsolete keys removed; all Dash to Panel settings are kept here.
 [org/gnome/shell/extensions/dash-to-panel]
 animate-appicon-hover=false
 animate-appicon-hover-animation-extent={'RIPPLE': 4, 'PLANK': 4, 'SIMPLE': 1}
 appicon-margin=0
 appicon-padding=8
 appicon-style='NORMAL'
-available-monitors=[0]
-context-menu-entries='[{"title":"Appearance","cmd":"@PROJECT_ID@-appearance"},{"title":"Terminal","cmd":"TERMINALSETTINGS"},{"title":"Task manager","cmd":"resources"}]'
+context-menu-entries='[{"title":"Appearance","cmd":"gnome-tweaks"},{"title":"Terminal","cmd":"TERMINALSETTINGS"},{"title":"Task manager","cmd":"resources"}]'
 dot-color-dominant=true
 dot-color-override=false
 dot-position='BOTTOM'
@@ -31,7 +32,7 @@ panel-lengths='{"unknown-unknown":100}'
 panel-positions='{}'
 panel-sizes='{"unknown-unknown":64}'
 prefs-opened=false
-primary-monitor=0
+primary-monitor='0'
 scroll-panel-action='NOTHING'
 show-favorites=true
 show-favorites-all-monitors=true

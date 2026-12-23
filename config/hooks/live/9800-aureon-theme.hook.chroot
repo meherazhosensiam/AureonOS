@@ -10,7 +10,7 @@ set -e
 #
 # EXECUTION ORDER: Runs during LIVE hook stage (after normal hooks).
 # This is IMPORTANT because:
-# 1. Normal hooks (including 99-set-plymouth-theme) run first
+# 1. Normal hooks and the earlier live hook 0011-set-plymouth-theme run first
 # 2. This hook installs the GTK/Icon/Cursor themes
 # 3. 9999-aureon-compile-dconf.hook.chroot runs LAST and compiles
 #    the dconf database AFTER themes are installed
@@ -102,6 +102,14 @@ for theme in \
         exit 1
     fi
     echo "  OK: $theme"
+done
+
+echo "==> Updating icon caches..."
+for icon_dir in /usr/share/icons/Fluent-red*; do
+    if [ -f "$icon_dir/index.theme" ]; then
+        gtk-update-icon-cache -f -t "$icon_dir" 2>/dev/null || true
+        echo "  Updated cache: $icon_dir"
+    fi
 done
 
 ########################################

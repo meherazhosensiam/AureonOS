@@ -140,11 +140,6 @@ polkitd
 dbus-user-session
 usbguard
 
-############################
-# Python Tooling (Security Center dependencies)
-############################
-python3-pip
-pipx
 
 ############################
 # Printing
@@ -165,8 +160,12 @@ calamares
 calamares-settings-debian
 
 ############################
-# Bootloader (UEFI/GRUB)
+# Bootloader (BIOS + UEFI GRUB)
 ############################
+# grub-pc-bin provides /usr/lib/grub/i386-pc/ modules (boot.img,
+# modinfo.sh, core.img) required by `grub-install --target=i386-pc`.
+# It has no Conflicts with grub-efi-amd64 (unlike grub-pc).
+grub-pc-bin
 grub-efi-amd64
 grub-efi-amd64-signed
 shim-signed
