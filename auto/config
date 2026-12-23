@@ -131,7 +131,7 @@ lb config noauto \
     --iso-publisher "$PROJECT_NAME; $PROJECT_HOME_URL" \
     --linux-packages "linux-image" \
     --linux-flavours "$KERNEL_FLAVOUR" \
-    --bootappend-live "boot=live components username=${PROJECT_USERNAME} user-fullname='${PROJECT_NAME} Live User' hostname=${PROJECT_ID}" \
+    --bootappend-live "boot=live components quiet splash username=${PROJECT_USERNAME} user-fullname='${PROJECT_NAME} Live User' hostname=${PROJECT_ID}" \
     "$@"
 
 echo

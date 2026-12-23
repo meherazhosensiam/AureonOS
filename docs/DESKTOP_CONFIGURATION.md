@@ -25,8 +25,7 @@ Profiles:
 `local.d/` contains:
 
 - `00-aureon-extensions` — single enabled-extension list (17 UUIDs)
-- `01-aureon-defaults.in` — interface, background, shell, app folders, keybindings, extension settings
-- `01-window-buttons.in` — window button layout
+- `01-aureon-defaults.in` — full-path GSettings defaults (interface, background, shell, app folders, keybindings)
 - `10-*` — per-extension settings for the enabled extensions
 - `10-lockscreen-extension` — lockscreen background folder (empty default; no machine path)
 
@@ -103,7 +102,7 @@ The dangling `ding@rastersoft.com` entry was removed; `gtk4-ding@smedius.gitlab.
 
 - Fonts: Inter 10 (UI), JetBrains Mono 10 (monospace).
 - Color scheme: `prefer-dark`.
-- Favorites: Terminal, Security Center, Nautilus, Firefox ESR, Text Editor.
+- Favorites: Terminal, Nautilus, Firefox ESR, Text Editor.
 - Window buttons: right-side minimize/maximize/close.
 - Night light: enabled with manual schedule.
 - Tiling Assistant provides Super+arrow/keypad layouts; GNOME edge tiling is disabled.

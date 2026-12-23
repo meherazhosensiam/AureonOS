@@ -514,15 +514,24 @@ confirm_action() {
     fi
 
     local reply
-    printf "${C_BOLD}${C_YELLOW}Type exactly YES to proceed with permanent deletion: ${C_RESET}"
+    printf "${C_BOLD}${C_YELLOW}Type YES (or y/yes) to proceed with permanent deletion: ${C_RESET}"
     read -r reply
+    # Normalize: trim whitespace and lowercase for case-insensitive comparison.
+    reply="$(printf '%s' "$reply" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 
-    if [[ "${reply}" != "YES" ]]; then
-        log_err "Confirmation not received. Aborting cleanup — no files were touched."
-        exit 1
-    fi
-
-    log_ok "Confirmation received. Proceeding with cleanup."
+    case "$reply" in
+        y|yes)
+            log_ok "Confirmation received. Proceeding with cleanup."
+            ;;
+        n|no|"")
+            log_err "Confirmation not received. Aborting cleanup — no files were touched."
+            exit 1
+            ;;
+        *)
+            log_err "Unrecognized response '$reply'. Aborting cleanup — no files were touched."
+            exit 1
+            ;;
+    esac
 }
 
 # Main

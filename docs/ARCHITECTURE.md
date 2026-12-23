@@ -34,7 +34,7 @@ build.sh ──► auto/config ──► lb config ──► lb build ──► 
 | `config/package-lists/live.list.chroot` | Live-boot/live-config packages | Source |
 | `config/hooks/normal/` | 32 build-time chroot hooks: sudo, launcher, mtab, locales, apt caches, reproducibility cleanup, branding cleanup, wallpaper cleanup | Source |
 | `config/hooks/live/` | 17 later chroot-stage hooks: project-config refresh, placeholder substitution, Plymouth, GDM, local `.deb` install, Fluent themes, services, dconf compile | Source |
-| `config/includes.chroot/` | 1,249 runtime files: dconf databases, Calamares config/branding, skel, systemd units, wallpapers, logo, Plymouth theme, shell extensions, Security Center `.deb` | Source |
+| `config/includes.chroot/` | Runtime files: dconf databases, Calamares config/branding, skel, systemd units, wallpapers, logo, Plymouth theme, shell extensions | Source |
 | `config/includes.chroot/usr/share/gnome-shell/extensions/` | 29 bundled extensions; 17 are enabled by dconf | Source |
 | `config/includes.binary/boot/grub/grub.cfg` | Live ISO GRUB menu | Source |
 | `config/bootloaders/` | GRUB theme and Syslinux/Isolinux menu fragments | Source |
@@ -126,7 +126,6 @@ Branding is also present under `config/includes.chroot/usr/share/calamares/brand
 
 ## 6. Custom applications and services
 
-- AUREON Security Center is shipped as `config/includes.chroot/usr/local/share/aureon/packages/aureon-security-center_1.0.0_all.deb`. Its source is not in this repository.
 - `usr/local/bin/` contains the system cleanup helper, Tor helper, and a legacy `install-extensions.sh`. The latter has no build/runtime references and is retained pending an explicit removal decision.
 - systemd units under `etc/systemd/system/` and `etc/systemd/user/` implement cleanup timers and memory cleanup; no first-login installer shortcut service exists in the current tree.
 
@@ -150,4 +149,4 @@ Branding is also present under `config/includes.chroot/usr/share/calamares/brand
 - `arm64` is not supported despite older documentation; docs now state `amd64`, `i386`, and `armhf`.
 - Branding color consistency is being reconciled with `#D90429` / `#16A34A`.
 - No GitHub Actions workflow is present; the orphan npm publishing template was removed because it had no root `package.json` or build integration.
-- Security Center source is unavailable; only the built `.deb` is present.
+- Security Center was removed from the image (no source, no packaged artifact shipped).

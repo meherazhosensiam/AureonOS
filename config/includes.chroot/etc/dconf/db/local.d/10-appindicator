@@ -1,3 +1,5 @@
+# AppIndicator and KStatusNotifierItem Support
+# Restored from the pre-refactor AUREON GNOME configuration backup.
 [org/gnome/shell/extensions/appindicator]
 icon-brightness=0.0
 icon-contrast=0.0

@@ -1,11 +1,15 @@
 #!/bin/bash
-# Stop and disable unnecessary background services.
+# Disable a small set of services that are not needed for the default desktop
+# live/install experience. Do NOT disable services required for WiFi, Bluetooth,
+# printing, audio, display manager, networking, or package management.
 #
-# NOTE: wpa_supplicant must NOT be disabled here - NetworkManager
-# requires it for WiFi to work on both the live session and the
-# installed system.
+# NOTE: wpa_supplicant must NOT be disabled - NetworkManager requires it for
+# WiFi on both the live session and the installed system.
 
-systemctl disable avahi-daemon.service || true
-systemctl disable cups.service || true
-systemctl disable bluetooth.service || true
-systemctl disable ModemManager.service || true
+# Avahi is mDNS/zeroconf discovery; disable by default to reduce background
+# activity. Users can re-enable it if they need local network discovery.
+systemctl disable avahi-daemon.service 2>/dev/null || true
+
+# ModemManager is only needed for WWAN/mobile broadband modems.
+# Keep it installed for hardware support but do not start it by default.
+systemctl disable ModemManager.service 2>/dev/null || true

@@ -1,0 +1,6 @@
+[Unit]
+Description=AUREON OS periodic cleanup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/aureon-cleanup.sh

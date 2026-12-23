@@ -118,11 +118,14 @@ fi
 # Logging
 # ============================================================
 
-mkdir -p "$LOG_DIR"
+mkdir -p "$LOG_DIR" 2>/dev/null || true
 
-touch "$LOG_FILE"
-
-exec > >(tee -a "$LOG_FILE") 2>&1
+if [ -w "$LOG_DIR" ]; then
+    touch "$LOG_FILE"
+    exec > >(tee -a "$LOG_FILE") 2>&1
+else
+    echo "[WARN] $LOG_DIR is not writable; logging to stdout only."
+fi
 
 
 # ============================================================
@@ -1265,20 +1268,22 @@ release_cleanup() {
         "Do you want to clean the repository for GitHub? (y/N): " \
         CLEAN
 
+    # Case-insensitive confirmation: accept y/yes, reject n/no/empty/other.
+    CLEAN_NORMALIZED="$(printf '%s' "$CLEAN" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 
-    if [[ "$CLEAN" =~ ^[Yy]$ ]]; then
-
-        step "Running GitHub release cleanup"
-
-        "$PROJECT_DIR/release-clean.sh"
-
-        success "Repository cleanup completed."
-
-    else
-
-        info "Repository cleanup skipped."
-
-    fi
+    case "$CLEAN_NORMALIZED" in
+        y|yes)
+            step "Running GitHub release cleanup"
+            "$PROJECT_DIR/release-clean.sh"
+            success "Repository cleanup completed."
+            ;;
+        n|no|"")
+            info "Repository cleanup skipped."
+            ;;
+        *)
+            warning "Unrecognized response '$CLEAN'; skipping repository cleanup."
+            ;;
+    esac
 
 }
 

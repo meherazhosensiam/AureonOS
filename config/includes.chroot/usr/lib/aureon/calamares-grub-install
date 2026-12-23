@@ -1,0 +1,79 @@
+#!/bin/bash
+# AUREON OS - Calamares grub-install diagnostics wrapper
+# ======================================================
+# Calamares invokes `grubInstall` inside the target chroot. Upstream
+# Calamares only shows the failing command and exit code in its error
+# dialog, which makes missing BIOS/EFI GRUB modules hard to diagnose.
+#
+# This wrapper executes the real /usr/bin/grub-install unchanged (it never
+# adds --force or retries), forwards stdout/stderr to Calamares, and records
+# the command, output, exit status and GRUB module inventory in
+# /var/log/aureon-grub-install.log for post-mortem analysis.
+set -u
+
+GRUB_INSTALL="/usr/sbin/grub-install"
+[ -x "$GRUB_INSTALL" ] || GRUB_INSTALL="/usr/bin/grub-install"
+LOG_FILE="/var/log/aureon-grub-install.log"
+
+if [ ! -x "$GRUB_INSTALL" ]; then
+    printf '[ERROR] grub-install is not installed or not executable\n' >&2
+    exit 127
+fi
+
+mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || true
+
+out_file="$(mktemp)" || exec "$GRUB_INSTALL" "$@"
+err_file="$(mktemp)" || { rm -f "$out_file"; exec "$GRUB_INSTALL" "$@"; }
+trap 'rm -f "$out_file" "$err_file"' EXIT
+
+# Identify target and device from arguments for diagnostic context only.
+target="auto"
+for arg in "$@"; do
+    case "$arg" in
+        --target=*) target="${arg#--target=}" ;;
+    esac
+done
+device="${!#}"
+
+log() {
+    printf '%s\n' "$*" 2>/dev/null >> "$LOG_FILE" || true
+}
+
+log "=== AUREON OS grub-install: $(date -Is 2>/dev/null || printf unknown) ==="
+log "Command: $GRUB_INSTALL $*"
+log "Detected target: $target | device: $device"
+
+"$GRUB_INSTALL" "$@" >"$out_file" 2>"$err_file"
+status=$?
+
+cat "$out_file"
+cat "$err_file" >&2
+
+log "--- stdout ---"
+cat "$out_file" 2>/dev/null >> "$LOG_FILE" || true
+log "--- stderr ---"
+cat "$err_file" 2>/dev/null >> "$LOG_FILE" || true
+log "Exit status: $status"
+
+if [ "$status" -ne 0 ]; then
+    log "--- Diagnostics ---"
+    for grub_dir in /usr/lib/grub/i386-pc /usr/lib/grub/x86_64-efi; do
+        if [ -f "$grub_dir/modinfo.sh" ] && [ -f "$grub_dir/boot.img" ]; then
+            log "[ OK ] $grub_dir (modinfo.sh, boot.img present)"
+        else
+            log "[FAIL] $grub_dir missing modinfo.sh or boot.img"
+        fi
+    done
+    if command -v dpkg-query >/dev/null 2>&1; then
+        dpkg-query -W -f='${Package} ${Version}\n' \
+            grub-pc-bin grub-common grub-efi-amd64 2>/dev/null >> "$LOG_FILE" || true
+    fi
+    if [ -x /usr/bin/lsblk ]; then
+        log "--- Target disk layout ---"
+        /usr/bin/lsblk -o NAME,SIZE,PTTYPE,TYPE,MOUNTPOINTS 2>/dev/null >> "$LOG_FILE" || true
+    fi
+    printf '[ERROR] grub-install failed (target=%s, device=%s, exit=%d). See %s\n' \
+        "$target" "$device" "$status" "$LOG_FILE" >&2
+fi
+
+exit "$status"

@@ -1,0 +1,19 @@
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+accent-color='red'
+gtk-theme='Fluent-red-Dark'
+icon-theme='Fluent-red'
+cursor-theme='Fluent-cursors'
+font-name='Inter 10'
+document-font-name='Inter 10'
+monospace-font-name='JetBrains Mono 10'
+
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/aureon/light.png'
+picture-uri-dark='file:///usr/share/backgrounds/aureon/dark.png'
+
+[org.gnome.desktop.screensaver]
+picture-uri='file:///usr/share/backgrounds/aureon/dark.png'
+
+[org.gnome.desktop.wm.preferences]
+button-layout=':minimize,maximize,close'

@@ -7,9 +7,8 @@
 # (Handled automatically by 9999-aureon-compile-dconf.hook.chroot during build)
 
 [org/gnome/login-screen]
-# Custom logo and background for login screen
+# Custom logo for login screen (background is set by desktop/background)
 logo='/usr/share/@PROJECT_ID@/assets/logo.png'
-background='/usr/share/backgrounds/aureon/dark.png'
 
 [org/gnome/desktop/interface]
 # Dark theme for login screen

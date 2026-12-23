@@ -40,7 +40,13 @@ Categories=System;
 StartupNotify=true
 EOF
 
-chmod 644 "$DESKTOP"
+chmod 755 "$DESKTOP"
+
+# Also ensure the live-user desktop copy (if present in /etc/skel) is executable.
+SKEL_DESKTOP="/etc/skel/Desktop/install-${PROJECT_ID}.desktop"
+if [ -f "$SKEL_DESKTOP" ]; then
+    chmod 755 "$SKEL_DESKTOP"
+fi
 
 # Update icon cache
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then

@@ -37,7 +37,7 @@ Command: `./tests/static-checks.sh`
 | dconf local database | `dconf compile` passed |
 | dconf GDM database | `dconf compile` passed |
 | Desktop entries after `@PROJECT_*@` substitution | `desktop-file-validate` passed |
-| Package names in both `config/package-lists/*.chroot` | 106 unique names; all found by `apt-cache show` on the trixie host |
+| Package names in both `config/package-lists/*.chroot` | 104 unique names; all found by `apt-cache show` on the trixie host (after Security Center pipx/pip3 removal) |
 | Machine-specific `/home/siam` paths under `config/` | None |
 | AUREON identity colors in Calamares/GRUB branding | `#D90429`, `#16A34A`, `#101820`, `#F8FAFC` all present |
 
@@ -69,7 +69,6 @@ Additional checks:
 - GNOME Shell extension loading.
 - Calamares launch, partitioning, user creation, and bootloader installation.
 - Post-install removal of the installer launcher on a real installed system.
-- Security Center launch and functionality.
 - Network/audio/graphics behavior in a VM or on physical hardware.
 
 Do not interpret the static results as evidence that any of these work at runtime.
@@ -80,6 +79,25 @@ Do not interpret the static results as evidence that any of these work at runtim
 - The pre-existing uncommitted state (1,315 deletions + 6 modifications) was preserved as commit `ff0b48f`.
 - Rollback point: `git reset --hard pre-refactor` in the copy would restore the original copied state; the original repository remains a second recovery source.
 - No destructive Git commands were used on user work, and no refactor commits were pushed.
+
+## 5b. Bootloader / GNOME / Plymouth verification (2026-12-22 second phase)
+
+Additional checks executed and passed:
+
+| Check | Result |
+|---|---|
+| `tests/validate-dconf.py` | Passed — all 217 keys across `local.d` and `gdm.d` have full `/org/gnome/...` paths, exist in compiled GSettings schemas, parse as the declared GVariant type, pass `range_check`, and do not conflict within a database; 330 schemas compiled with `glib-compile-schemas --strict` |
+| `tests/validate-release-config.py` | Passed — 17 enabled extensions shipped and GNOME Shell 48 compatible; 5 Plymouth images inside `ImageDir`; `quiet splash` in live parameters; `grub-pc-bin` + UEFI GRUB packages without `grub-pc` conflict; diagnostics wrapper present and executable |
+| Empirical dconf control | Short `[desktop/interface]` written to `/desktop/interface/` and ignored by `gsettings`; full `[org/gnome/desktop/interface]` returned `'Fluent-red'` |
+| `calamares-grub-install --version` | Passed (exit 0, forwarded output) |
+| `calamares-grub-install --target=i386-pc --recheck --force /dev/aureon-nonexistent` | Failed as expected (exit 1); stderr and diagnostic error line forwarded; no disk modified |
+| `apt-cache depends grub-pc-bin` / `grub-efi-amd64` | No conflict; `grub-pc-bin` ships `/usr/lib/grub/i386-pc/boot.img` and `modinfo.sh` |
+| Built ISO evidence (pre-fix artifacts, inspected) | `live-image-amd64.packages` had EFI GRUB only and `live-image-amd64.files` had 0 `i386-pc` entries — root cause confirmed; generated artifacts were not modified |
+
+Still not run (same blockers as section 1): clean `lb build`, QEMU/VMware
+Legacy BIOS and UEFI boot, Calamares installation (MBR/GPT), Plymouth visual
+animation, GNOME live-session extension activation, and new-user defaults.
+Detailed root causes and file-level changes: `docs/IMPLEMENTATION_REPORT.md`.
 
 ## 6. Reproducing the static checks
 

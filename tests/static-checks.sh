@@ -26,12 +26,17 @@ while IFS= read -r -d '' f; do
     esac
 done < <(find config/hooks -type f -print0)
 find config/includes.chroot/usr/local/lib/calamares -name '*.sh' -exec sh -n {} \;
+bash -n config/includes.chroot/usr/lib/aureon/calamares-grub-install
+python3 -c 'import ast,sys; [ast.parse(open(f).read(),f) for f in sys.argv[1:]]' \
+    tests/validate-dconf.py tests/validate-release-config.py
 ok "shell syntax (bash hooks: $bash_hooks, sh hooks: $sh_hooks)"
 
-# 2. dconf keyfiles.
+# 2. dconf keyfiles (compile + full GSettings path/schema/key/value validation).
 dconf compile "$TMP/local.db" config/includes.chroot/etc/dconf/db/local.d
 dconf compile "$TMP/gdm.db" config/includes.chroot/etc/dconf/db/gdm.d
-ok "dconf keyfiles compile"
+python3 tests/validate-dconf.py
+python3 tests/validate-release-config.py
+ok "dconf keyfiles compile and validate"
 
 # 3. Desktop entries after placeholder substitution.
 if command -v desktop-file-validate >/dev/null 2>&1; then

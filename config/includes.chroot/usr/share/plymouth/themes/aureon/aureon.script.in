@@ -1,107 +1,135 @@
 # @PROJECT_NAME@ Plymouth Theme Script
+# ====================================
+# All images are loaded relative to ImageDir so that Debian's
+# /usr/share/initramfs-tools/hooks/plymouth copies them into the
+# initramfs along with the theme directory. Absolute paths outside
+# ImageDir are NOT included in the initramfs.
 
-# Load background and logo images
-background = Image("background.png")
-logo = Image("/usr/share/@PROJECT_ID@/assets/logo.png")
-text_logo = Image("/usr/share/@PROJECT_ID@/assets/text-logo.png")
+# Identity dark background (#101820) as fallback for uncovered areas.
+Window.SetBackgroundTopColor(0.063, 0.094, 0.125);
+Window.SetBackgroundBottomColor(0.063, 0.094, 0.125);
 
-# Screen dimensions
-screen_width = Window.GetWidth()
-screen_height = Window.GetHeight()
+screen_x = Window.GetX();
+screen_y = Window.GetY();
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
 
-# Background sprite
-bg_sprite = Sprite(background)
-bg_sprite.SetPosition(0, 0, -100)
+# Background scaled to cover the whole screen.
+background = Image("background.png");
+bg_ratio = (screen_width * 1.0) / screen_height;
+img_ratio = (background.GetWidth() * 1.0) / background.GetHeight();
+if (bg_ratio > img_ratio)
+    bg_scale = (screen_width * 1.0) / background.GetWidth();
+else
+    bg_scale = (screen_height * 1.0) / background.GetHeight();
+background = background.Scale(background.GetWidth() * bg_scale,
+                              background.GetHeight() * bg_scale);
+bg_sprite = Sprite(background);
+bg_sprite.SetPosition(screen_x + (screen_width - background.GetWidth()) / 2,
+                      screen_y + (screen_height - background.GetHeight()) / 2, -100);
 
-# Logo sprite - centered
-logo_width = logo.GetWidth()
-logo_height = logo.GetHeight()
-logo_x = (screen_width - logo_width) / 2
-logo_y = (screen_height - logo_height) / 2 - 50
-logo_sprite = Sprite(logo)
-logo_sprite.SetPosition(logo_x, logo_y, 0)
+# Main logo, centered above the progress indicator.
+logo = Image("logo.png");
+max_logo_height = screen_height * 0.28;
+logo_scale = max_logo_height / logo.GetHeight();
+if (logo_scale > 1.0)
+    logo_scale = 1.0;
+logo = logo.Scale(logo.GetWidth() * logo_scale, logo.GetHeight() * logo_scale);
+logo_x = screen_x + (screen_width - logo.GetWidth()) / 2;
+logo_y = screen_y + screen_height * 0.30 - logo.GetHeight() / 2;
+logo_sprite = Sprite(logo);
+logo_sprite.SetPosition(logo_x, logo_y, 0);
 
-# Text logo sprite - bottom centered
-text_logo_width = text_logo.GetWidth()
-text_logo_height = text_logo.GetHeight()
-text_logo_x = (screen_width - text_logo_width) / 2
-text_logo_y = (screen_height - text_logo_height) / 2 + 150
-text_logo_sprite = Sprite(text_logo)
-text_logo_sprite.SetPosition(text_logo_x, text_logo_y, 5)
+# Wordmark below the logo.
+text_logo = Image("text-logo.png");
+max_text_width = screen_width * 0.45;
+text_scale = max_text_width / text_logo.GetWidth();
+if (text_scale > 1.0)
+    text_scale = 1.0;
+text_logo = text_logo.Scale(text_logo.GetWidth() * text_scale,
+                            text_logo.GetHeight() * text_scale);
+text_x = screen_x + (screen_width - text_logo.GetWidth()) / 2;
+text_y = screen_y + screen_height * 0.56 - text_logo.GetHeight() / 2;
+text_logo_sprite = Sprite(text_logo);
+text_logo_sprite.SetPosition(text_x, text_y, 5);
 
-# Progress bar
-progress_box = Image("progress_box.png")
-progress_bar = Image("progress_bar.png")
-progress_box_sprite = Sprite(progress_box)
-progress_bar_sprite = Sprite(progress_bar)
+# Progress bar.
+progress_box = Image("progress_box.png");
+progress_bar = Image("progress_bar.png");
+progress_box_sprite = Sprite(progress_box);
+progress_bar_sprite = Sprite(progress_bar);
 
-box_width = progress_box.GetWidth()
-box_height = progress_box.GetHeight()
-bar_width = progress_bar.GetWidth()
-bar_height = progress_bar.GetHeight()
+box_x = screen_x + (screen_width - progress_box.GetWidth()) / 2;
+box_y = screen_y + screen_height * 0.74;
+bar_x = box_x + (progress_box.GetWidth() - progress_bar.GetWidth()) / 2;
+bar_y = box_y + (progress_box.GetHeight() - progress_bar.GetHeight()) / 2;
 
-box_x = (screen_width - box_width) / 2
-box_y = logo_y + logo_height + 60
-bar_x = box_x + (box_width - bar_width) / 2
-bar_y = box_y + (box_height - bar_height) / 2
+progress_box_sprite.SetPosition(box_x, box_y, 10);
+progress_bar_sprite.SetPosition(bar_x, bar_y, 20);
+progress_bar_sprite.SetOpacity(0.0);
 
-progress_box_sprite.SetPosition(box_x, box_y, 10)
-progress_bar_sprite.SetPosition(bar_x, bar_y, 20)
+# Status message ("Sans" resolves to Plymouth's bundled fallback font in initramfs).
+status_font = Font("Sans", 16);
+status_sprite = Sprite();
+status_sprite.SetPosition(screen_x + (screen_width - 400) / 2,
+                          box_y + progress_box.GetHeight() + 24, 30);
 
-# Status message
-status_font = Font("Inter", 16)
-status_sprite = Sprite()
-status_sprite.SetPosition((screen_width - 400) / 2, box_y + box_height + 20, 30)
+# Animation state: pulse only until real boot progress is reported, so
+# the refresh callback never overwrites truthful progress.
+progress = 0.0;
+progress_seen = 0;
+pulse = 0.0;
+pulse_direction = 1;
 
-# Animation variables
-progress = 0.0
-direction = 1
+fun apply_progress (value) {
+    global progress, progress_seen
+    if (value > 0.0)
+        progress_seen = 1;
+    if (value < 0.0)
+        value = 0.0;
+    if (value > 1.0)
+        value = 1.0;
+    progress = value;
+    progress_bar_sprite.SetOpacity(0.15 + 0.85 * progress);
+}
 
 fun refresh_callback () {
-    global progress, direction
-    
-    # Pulse animation
-    progress = progress + direction * 0.02
-    if (progress >= 1.0) {
-        progress = 1.0
-        direction = -1
-    } else if (progress <= 0.0) {
-        progress = 0.0
-        direction = 1
+    global pulse, pulse_direction, progress_seen
+    if (progress_seen == 1)
+        return;
+    pulse = pulse + pulse_direction * 0.04;
+    if (pulse >= 1.0) {
+        pulse = 1.0;
+        pulse_direction = -1;
+    } else if (pulse <= 0.0) {
+        pulse = 0.0;
+        pulse_direction = 1;
     }
-    
-    # Update progress bar
-    progress_bar_sprite.SetOpacity(progress)
-    
-    # Update status message
-    status = Plymouth.GetMode()
-    if (status == "boot") {
-        status_sprite.SetText("Starting @PROJECT_NAME@...")
-    } else if (status == "shutdown") {
-        status_sprite.SetText("Shutting down...")
-    }
+    progress_bar_sprite.SetOpacity(pulse);
 }
 
-Plymouth.SetRefreshFunction(refresh_callback)
+Plymouth.SetRefreshFunction(refresh_callback);
 
-# Message display
 fun display_message_callback (text) {
-    status_sprite.SetText(text)
+    status_sprite.SetText(text);
 }
 
-Plymouth.SetMessageFunction(display_message_callback)
+Plymouth.SetMessageFunction(display_message_callback);
 
-# Progress display
-fun display_progress_callback (duration, progress) {
-    # Progress bar fills based on actual progress
-    progress_bar_sprite.SetOpacity(progress)
+fun display_progress_callback (duration, value) {
+    apply_progress(value);
 }
 
-Plymouth.SetProgressFunction(display_progress_callback)
+Plymouth.SetProgressFunction(display_progress_callback);
 
-# Boot progress
-fun progress_callback (duration, progress) {
-    progress_bar_sprite.SetOpacity(progress)
+fun boot_progress_callback (duration, value) {
+    apply_progress(value);
 }
 
-Plymouth.SetBootProgressFunction(progress_callback)
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+
+mode = Plymouth.GetMode();
+if (mode == "shutdown")
+    status_sprite.SetText("Shutting down @PROJECT_NAME@...");
+else
+    status_sprite.SetText("Starting @PROJECT_NAME@...");

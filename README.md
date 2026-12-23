@@ -58,7 +58,6 @@ The identity uses the AUREON red accent `#D90429`, green accent `#16A34A`, the d
 - Fluent-inspired GTK, icon, and cursor theme defaults.
 - Bundled GNOME Shell extensions with a single enabled set.
 - Firefox ESR, productivity tools, and a curated security/networking tool set.
-- AUREON Security Center package.
 - Reproducible source-of-truth configuration in [`config/project.conf`](config/project.conf).
 
 ---
