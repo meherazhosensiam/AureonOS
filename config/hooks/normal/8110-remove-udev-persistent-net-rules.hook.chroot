@@ -11,6 +11,6 @@ for _FILE in /etc/udev/rules.d/*persistent-net.rules
 do
 	if [ -e "${_FILE}" ]
 	then
-		: > ${_FILE}
+		: > "${_FILE}"
 	fi
 done

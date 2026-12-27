@@ -11,7 +11,6 @@
 #
 #    sudo ./build.sh
 #    sudo ./build.sh --arch amd64
-#    sudo ./build.sh --arch amd64
 #    sudo ./build.sh --version 1.0
 #    sudo ./build.sh --version 1.1 --arch amd64
 #    sudo ./build.sh --name "AureonOS"
@@ -33,19 +32,11 @@ set -Eeuo pipefail
 # Configuration
 # ============================================================
 
-# Load canonical project configuration
-PROJECT_CONF="${PROJECT_CONF:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/config/project.conf}"
-if [[ -f "$PROJECT_CONF" ]]; then
-    # shellcheck source=/dev/null
-    source "$PROJECT_CONF"
-else
-    error "Canonical project configuration not found: $PROJECT_CONF"
-    exit 1
-fi
-
-# Use canonical values (can be overridden by command-line arguments)
-PROJECT_NAME="${PROJECT_NAME:-AureonOS}"
-VERSION="${PROJECT_VERSION:-1.0}"
+# Use hardcoded AUREON OS identity values
+PROJECT_NAME="AUREON OS"
+PROJECT_ID="aureonos"
+PROJECT_VERSION="1.0"
+VERSION="${PROJECT_VERSION}"
 
 DEFAULT_ARCH="amd64"
 ARCH="$DEFAULT_ARCH"
@@ -53,10 +44,10 @@ ARCH="$DEFAULT_ARCH"
 # Architecture-specific kernel package.
 KERNEL_PACKAGE=""
 
-DISTRIBUTION="${BASE_DISTRIBUTION:-trixie}"
+DISTRIBUTION="trixie"
 
-# Derived values from canonical config
-ISO_VOLUME="${PROJECT_NAME// /}"
+# Derived values
+ISO_VOLUME="AUREONOS"
 ISO_NAME=""
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -301,37 +292,21 @@ check_root() {
 
 validate_architecture() {
 
-    # amd64 is the default when the user does not specify
-    # --arch.
+    # AUREON OS targets amd64 only: the package list, GRUB EFI/shim
+    # packages, installer configuration, and validation are amd64-specific.
 
-    case "$ARCH" in
+    if [[ "$ARCH" != "amd64" ]]; then
+        error "Unsupported architecture: $ARCH"
 
-        amd64)
-            KERNEL_PACKAGE="linux-image-amd64"
-            ;;
+        echo
+        echo "Supported architecture:"
+        echo "  amd64"
+        echo
 
-        i386)
-            KERNEL_PACKAGE="linux-image-686"
-            ;;
+        exit 1
+    fi
 
-        armhf)
-            KERNEL_PACKAGE="linux-image-armmp"
-            ;;
-
-        *)
-            error "Unsupported architecture: $ARCH"
-
-            echo
-            echo "Supported architectures:"
-            echo "  amd64"
-            echo "  i386"
-            echo "  armhf"
-            echo
-
-            exit 1
-            ;;
-
-    esac
+    KERNEL_PACKAGE="linux-image-amd64"
 
     success "Architecture '$ARCH' is supported."
     success "Kernel package: $KERNEL_PACKAGE"
@@ -344,36 +319,10 @@ validate_architecture() {
 
 get_arch_packages() {
 
-    ARCH_PACKAGES=()
-
-    case "$ARCH" in
-
-        amd64)
-
-            ARCH_PACKAGES+=(
-                grub-pc-bin
-                grub-efi-amd64-bin
-            )
-
-            ;;
-
-        i386)
-
-            ARCH_PACKAGES+=(
-                grub-pc-bin
-            )
-
-            ;;
-
-        armhf)
-
-            ARCH_PACKAGES+=(
-                grub-efi-arm-bin
-            )
-
-            ;;
-
-    esac
+    ARCH_PACKAGES=(
+        grub-pc-bin
+        grub-efi-amd64-bin
+    )
 
 }
 
@@ -388,14 +337,6 @@ get_kernel_package() {
 
         amd64)
             KERNEL_PACKAGE="linux-image-amd64"
-            ;;
-
-        i386)
-            KERNEL_PACKAGE="linux-image-686"
-            ;;
-
-        armhf)
-            KERNEL_PACKAGE="linux-image-armmp"
             ;;
 
         *)
@@ -469,7 +410,7 @@ show_help() {
     echo "  -a, --arch ARCH"
     echo "      Target architecture."
     echo "      Default: amd64"
-    echo "      Supported: amd64, i386, armhf"
+    echo "      Supported: amd64 (only)"
 
     echo
     echo "  -v, --version VERSION"

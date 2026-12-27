@@ -12,38 +12,29 @@ set -euo pipefail
 # Examples:
 #   ./auto/config
 #   ARCH=amd64 ./auto/config
-#   ARCH=armhf ./auto/config
+#   PROJECT_NAME="Test OS" ISO_VOLUME=TESTVOL ./auto/config
 # ============================================================
 
 # ------------------------------------------------------------
-# Project configuration
+# Project configuration (AUREON OS defaults, caller overrides)
 # ------------------------------------------------------------
 
-# Capture explicit caller overrides before sourcing the canonical config.
-# project.conf assigns variables unconditionally, so overrides must be
-# re-applied afterwards. build.sh sets these through configure_live_build().
-PROJECT_NAME_OVERRIDE="${PROJECT_NAME:-}"
-DISTRIBUTION_OVERRIDE="${DISTRIBUTION:-}"
-ISO_VOLUME_OVERRIDE="${ISO_VOLUME:-}"
-
-# Load canonical project configuration
-PROJECT_CONF="${PROJECT_CONF:-$(dirname "$0")/../config/project.conf}"
-if [[ -f "$PROJECT_CONF" ]]; then
-    # shellcheck source=/dev/null
-    source "$PROJECT_CONF"
-fi
-
-[[ -n "$PROJECT_NAME_OVERRIDE" ]] && PROJECT_NAME="$PROJECT_NAME_OVERRIDE"
-[[ -n "$DISTRIBUTION_OVERRIDE" ]] && DISTRIBUTION="$DISTRIBUTION_OVERRIDE"
-[[ -n "$ISO_VOLUME_OVERRIDE" ]] && ISO_VOLUME="$ISO_VOLUME_OVERRIDE"
+PROJECT_NAME="${PROJECT_NAME:-AUREON OS}"
+PROJECT_ID="${PROJECT_ID:-aureonos}"
+PROJECT_USERNAME="${PROJECT_USERNAME:-aureon}"
+PROJECT_VERSION="${PROJECT_VERSION:-1.0}"
+PROJECT_HOME_URL="${PROJECT_HOME_URL:-https://aureon-os.local}"
+BASE_DISTRIBUTION="${BASE_DISTRIBUTION:-trixie}"
+ISO_VOLUME="${ISO_VOLUME:-AUREONOS}"
 
 ARCH="${ARCH:-amd64}"
-DISTRIBUTION="${DISTRIBUTION:-${BASE_DISTRIBUTION:-trixie}}"
-PROJECT_NAME="${PROJECT_NAME:-AureonOS}"
-ISO_VOLUME="${ISO_VOLUME:-${PROJECT_NAME// /}}"
+DISTRIBUTION="${DISTRIBUTION:-${BASE_DISTRIBUTION}}"
 
 # ------------------------------------------------------------
 # Architecture configuration
+#
+# AUREON OS targets amd64 only. The package list, GRUB EFI/shim
+# packages, installer branding, and boot tests are amd64-specific.
 # ------------------------------------------------------------
 
 case "$ARCH" in
@@ -53,24 +44,12 @@ case "$ARCH" in
         KERNEL_PACKAGE="linux-image-amd64"
         ;;
 
-    armhf)
-        KERNEL_FLAVOUR="armmp"
-        KERNEL_PACKAGE="linux-image-armmp"
-        ;;
-
-    i386)
-        KERNEL_FLAVOUR="686"
-        KERNEL_PACKAGE="linux-image-686"
-        ;;
-
     *)
         echo
         echo "[ERROR] Unsupported architecture: $ARCH"
         echo
-        echo "Supported architectures:"
+        echo "Supported architecture:"
         echo "  amd64"
-        echo "  armhf"
-        echo "  i386"
         echo
         echo "Example:"
         echo "  ARCH=amd64 ./auto/config"

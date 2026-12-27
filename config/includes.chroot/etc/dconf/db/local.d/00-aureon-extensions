@@ -1,4 +1,4 @@
-# @PROJECT_NAME@ - Enabled GNOME Shell Extensions (System Database: local)
+# AUREON OS - Enabled GNOME Shell Extensions (System Database: local)
 # ==============================================================
 # Applied via the system dconf "local" database (profile: user-db:user
 # precedes system-db:local), so newly created users and fresh installs

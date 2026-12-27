@@ -39,7 +39,7 @@ upstream Calamares and cannot compensate for missing target platform modules.
 
 ### B. GNOME desktop defaults not applied
 
-Evidence: `config/includes.chroot/etc/dconf/db/local.d/01-aureon-defaults.in`
+Evidence: `config/includes.chroot/etc/dconf/db/local.d/01-aureon-defaults`
 used 37 short section names such as `[desktop/interface]` and
 `[shell/extensions/arc-menu]`. `dconf compile` reported success, but compiling
 such a keyfile and loading it through a dconf profile produced
@@ -57,12 +57,12 @@ found by schema validation:
 - Stale keys from older ArcMenu versions (`arc-menu-icon`, `button-padding`,
   `custom-menu-button-icon`, `distro-icon`, `enable-menu-hotkey`, etc.).
 - Duplicate keys within one section (`menu-button-appearance`, `menu-button-icon`).
-- Invalid keys in `10-dash-to-panel.in` (`available-monitors`) and wrong value
+- Invalid keys in `10-dash-to-panel` (`available-monitors`) and wrong value
   type for `primary-monitor` (integer `0` instead of string `'0'`).
 - Invalid key `[org/gnome/login-screen] background` (GDM background is set via
   `org.gnome.desktop.background` / `org.gnome.desktop.screensaver`).
 - Invalid key `picture-uri-dark` in `[org/gnome/desktop/screensaver]`.
-- Redundant duplicate file `01-window-buttons.in` duplicating `button-layout`.
+- Redundant duplicate file `01-window-buttons` duplicating `button-layout`.
 - Machine/user-specific leftovers (`Dhaka` weather location, `app-picker-layout`
   with third-party app IDs, `siam-vmwarevirtualplatform` hostname in backup
   `10-gsconnect`, `com.aureon.SecurityCenter.desktop` pinned app).
@@ -92,12 +92,12 @@ Differences against current source:
 
 Evidence:
 
-- `config/includes.chroot/usr/share/plymouth/themes/aureon/aureon.script.in`
-  loaded `logo.png` and `text-logo.png` from `/usr/share/aureonos/assets/`.
+- `config/includes.chroot/usr/share/plymouth/themes/aureon/aureon.script`
+  loads `logo.png` and `text-logo.png` relative to the theme `ImageDir`.
 - Debian's `/usr/share/initramfs-tools/hooks/plymouth` copies only
   `${THEMES}/${THEME_NAME}` into the initramfs (`cp -r`), not `/usr/share/aureonos/assets/`.
   Those `Image()` calls therefore fail during early boot and abort the script.
-- `aureon.script.in` registered `Plymouth.SetRefreshFunction` that continuously
+- `aureon.script` registered `Plymouth.SetRefreshFunction` that continuously
   overwrote the progress bar opacity with a pulse, fighting
   `SetBootProgressFunction`/`SetProgressFunction` and producing a frozen/erratic
   indicator.
@@ -115,17 +115,17 @@ boot parameters in the first phase.
 | File | Responsibility |
 |---|---|
 | `config/package-lists/aureon.list.chroot` | Added `grub-pc-bin` for BIOS GRUB target modules alongside UEFI GRUB packages |
-| `config/includes.chroot/etc/calamares/modules/bootloader.conf.in` | `grubInstall` points to AUREON diagnostics wrapper; retains Calamares disk selection |
+| `config/includes.chroot/etc/calamares/modules/bootloader.conf` | `grubInstall` points to AUREON diagnostics wrapper; retains Calamares disk selection |
 | `config/includes.chroot/usr/lib/aureon/calamares-grub-install` (new) | Executes `/usr/sbin/grub-install` unchanged, forwards stdout/stderr, logs command/exit status/module inventory to `/var/log/aureon-grub-install.log`; does not add `--force` |
 | `config/includes.chroot/usr/share/calamares/helpers/calamares-bootloader-config` | Documents BIOS + UEFI GRUB packages pre-installed in live root |
-| `config/includes.chroot/etc/dconf/db/local.d/01-aureon-defaults.in` | Rewritten with 23 full `[org/gnome/...]` sections; extension settings moved to `10-*`; removed stale/dev-specific entries |
+| `config/includes.chroot/etc/dconf/db/local.d/01-aureon-defaults` | Rewritten with 23 full `[org/gnome/...]` sections; extension settings moved to `10-*`; removed stale/dev-specific entries |
 | `config/includes.chroot/etc/dconf/db/local.d/00-aureon-extensions` | Header documenting system-default precedence and excluded backup UUIDs; 17 shipped compatible UUIDs |
-| `config/includes.chroot/etc/dconf/db/local.d/10-arcmenu.in` | Restored ArcMenu settings at valid `/org/gnome/shell/extensions/arcmenu/` path, cleaned of obsolete keys and removed apps |
-| `config/includes.chroot/etc/dconf/db/local.d/10-dash-to-panel.in` | Removed invalid `available-monitors`; corrected `primary-monitor` string type |
+| `config/includes.chroot/etc/dconf/db/local.d/10-arcmenu` | Restored ArcMenu settings at valid `/org/gnome/shell/extensions/arcmenu/` path, cleaned of obsolete keys and removed apps |
+| `config/includes.chroot/etc/dconf/db/local.d/10-dash-to-panel` | Removed invalid `available-monitors`; corrected `primary-monitor` string type |
 | `config/includes.chroot/etc/dconf/db/local.d/10-appindicator`, `10-date-menu-formatter`, `10-just-perfection`, `10-quick-settings-tweaks`, `10-*` (existing) | One clean fragment per extension; full paths only |
-| `config/includes.chroot/etc/dconf/db/gdm.d/00-aureon-login.in` | Removed invalid `[org/gnome/login-screen] background` key |
-| `config/includes.chroot/usr/share/plymouth/themes/aureon/aureon.script.in` | Rewritten to load all assets relative to `ImageDir`, scale to screen, use `Font("Sans", 16)`, and pulse only until real boot progress arrives |
-| `config/includes.chroot/usr/share/plymouth/themes/aureon/text-logo.png` (new) | Self-contained theme asset so initramfs hook copies it |
+| `config/includes.chroot/etc/dconf/db/gdm.d/00-aureon-login` | Removed invalid `[org/gnome/login-screen] background` key |
+| `config/includes.chroot/usr/share/plymouth/themes/aureon/aureon.script` | Rewritten to load all assets relative to `ImageDir`, scale to screen, use `Font("Sans", 16)`, and pulse only until real boot progress arrives |
+| `config/includes.chroot/usr/share/plymouth/themes/aureon/text-logo.png` | Theme PNG rendered from the authoritative SVG so the initramfs hook copies it |
 | `docs/DESKTOP_CONFIGURATION.md`, `docs/VERIFICATION.md`, `PROJECT_STATE.md`, `CHANGELOG.md` | Updated architecture, validation results, state, and changelog |
 | `tests/static-checks.sh`, `tests/validate-dconf.py` (new), `tests/validate-release-config.py` (new) | Repeatable schema, extension-compatibility, Plymouth-asset, and GRUB-package validation |
 | `build.sh` | Logging falls back to stdout when `logs/` is not writable (rootless dry-run) |
@@ -134,7 +134,7 @@ boot parameters in the first phase.
 
 | File | Reason |
 |---|---|
-| `config/includes.chroot/etc/dconf/db/local.d/01-window-buttons.in` | Duplicate `button-layout` setting already in `01-aureon-defaults.in` |
+| `config/includes.chroot/etc/dconf/db/local.d/01-window-buttons` | Duplicate `button-layout` setting already in `01-aureon-defaults` |
 | `config/includes.chroot/usr/share/glib-2.0/schemas/org.gnome.shell.extensions.dash-in-panel.gschema.xml` | Orphan schema; no `dash-in-panel@fthx` extension or dconf setting shipped |
 
 Earlier in this branch (first phase): Security Center `.deb` and dconf refs,
@@ -163,9 +163,8 @@ Reproducibility architecture:
   `user-db:user` then `system-db:local`: system defaults apply to the live user,
   every newly created user, and fresh installs; user customizations always win
   and are never overwritten at login.
-- No user home paths, usernames, or machine hostnames in shipped configuration.
-- `.in` templates are substituted by `0010-project-identity-substitution.hook.chroot`;
-  `9999-aureon-compile-dconf.hook.chroot` compiles GSettings schemas and runs
+- All identity values are hardcoded in configuration files; no template substitution is used.
+- `9999-aureon-compile-dconf.hook.chroot` compiles GSettings schemas and runs
   `dconf update` last in the live hook stage.
 - Extension installation (vendored under `/usr/share/gnome-shell/extensions/`)
   is separate from extension configuration (`10-*` fragments) and enablement
@@ -196,7 +195,7 @@ Supported modes (source-level support; runtime tests not performed):
 - Theme assets are self-contained in `/usr/share/plymouth/themes/aureon/`
   (`background.png`, `logo.png`, `text-logo.png`, `progress_box.png`,
   `progress_bar.png`), matching Debian's initramfs hook `ImageDir` copy behavior.
-- `aureon.script.in` scales background/logo/wordmark to the active resolution,
+- `aureon.script` scales background/logo/wordmark to the active resolution,
   uses `Window.SetBackground*Color(0.063, 0.094, 0.125)` (`#101820`),
   `Font("Sans", 16)` for initramfs-safe font resolution, and pulses the progress
   bar only until real `SetProgressFunction`/`SetBootProgressFunction` progress
@@ -215,18 +214,21 @@ Supported modes (source-level support; runtime tests not performed):
   `/home/siam`.
 - `tests/validate-dconf.py` compiles all shipped GSettings XMLs with
   `glib-compile-schemas --strict` and validates every dconf section path, key,
-  GVariant type, enum/choice range and cross-fragment conflicts (217 keys).
+  GVariant type, enum/choice range and cross-fragment conflicts (216 keys against 329 schemas).
 - `tests/validate-release-config.py` verifies enabled extension UUIDs against
-  shipped `metadata.json` and GNOME Shell 48 compatibility, Plymouth theme
-  self-containment and `quiet splash`, and BIOS+UEFI GRUB package/wrapper presence.
+  shipped `metadata.json` and GNOME Shell 48 compatibility, branding SVG
+  XML/permissions and GNOME/GDM/ArcMenu/Calamares/installer integration,
+  Plymouth theme self-containment and PNG assets, `quiet splash`, and
+  BIOS+UEFI GRUB package/wrapper presence.
 
 ## 8. Testing Results
 
 ### Passed (executed in this environment)
 
-- `bash tests/static-checks.sh` — all checks passed (217 dconf keys, 17 enabled
-  extensions, 5 self-contained Plymouth images, 105 apt package names, shell
-  syntax, desktop entries, branding colors, no `/home/siam` paths).
+- `bash tests/static-checks.sh` — all checks passed (216 dconf keys against 329
+  schemas, 17 enabled extensions, 5 self-contained Plymouth images, 105 apt
+  package names, shell syntax, desktop entries, branding colors, no `/home/siam`
+  paths).
 - `python3 tests/validate-dconf.py` — passes with an empirical control: short
   path `[desktop/interface]` was confirmed to be ignored by `gsettings` while
   `[org/gnome/desktop/interface]` applies `'Fluent-red'`.
@@ -257,12 +259,14 @@ Supported modes (source-level support; runtime tests not performed):
 ### Limitations
 
 - Session user is UID 1000 with no passwordless `sudo`; `debootstrap`,
-  `qemu-system-x86_64`, `shellcheck`, and VMware are unavailable. `chroot/`,
-  `binary/`, `cache/` are root-owned generated artifacts from a pre-fix build
-  and were not modified.
-- `grub-pc-bin` and `grub-efi-amd64` are amd64 packages; `i386`/`armhf`
-  architectures accepted by `build.sh` would need architecture-specific package
-  lists for GRUB (pre-existing limitation for EFI GRUB as well).
+  `qemu-system-x86_64`, and VMware are unavailable. `chroot/`, `binary/`, and
+  `cache/` are root-owned generated artifacts from a pre-fix build and were not
+  modified. At the time of this phase `shellcheck`, PyYAML, and a Qt QML linter
+  were not host-installed; they were later extracted under `/tmp/opencode` for
+  the 2026-12-27 fix-all validation (section 11).
+- `grub-pc-bin` and `grub-efi-amd64` are amd64 packages; `build.sh` and
+  `auto/config` now reject architectures other than `amd64` so the package list,
+  GRUB EFI/shim packages, and installer configuration remain consistent.
 
 ## 9. Remaining Issues
 
@@ -274,5 +278,99 @@ Supported modes (source-level support; runtime tests not performed):
 - [ ] Verify Plymouth animation, font rendering, and GNOME handoff in live ISO.
 - [ ] Verify `gsettings` values and enabled extensions in a live session and
       for a freshly created user, and confirm user overrides persist.
-- [ ] Pin Fluent GTK/icon/cursor theme repos to a commit or tag for reproducibility.
 - [ ] Validate Calamares partition module defaults for BIOS+GPT behavior.
+
+---
+
+## 10. Branding and Plymouth repair (2026-12-27)
+
+Additional defects found in the working tree after the SVG/hardcoded-identity
+migration:
+
+- All 11 custom branding SVGs were mode `0600`, so non-root desktop consumers
+  (ArcMenu, GNOME Settings About, GDM, installer icon, pixmaps) could not read
+  them while root-run Calamares could.
+- `aureon.script` loaded `logo.svg`/`text-logo.svg`; Plymouth's image loader
+  does not decode SVG, and the theme PNG logos had been removed.
+- Debian's `gnome-control-center` is compiled with
+  `DISTRIBUTOR_LOGO=/usr/share/icons/vendor/scalable/emblems/emblem-vendor.svg`
+  (and the same path for dark mode), so `os-release` `LOGO=` alone cannot
+  affect Settings > About; the alternatives-managed vendor emblem had to be
+  overridden. `os-release` also lacked `LOGO=`.
+- The installer launcher hook copied an SVG into `hicolor/256x256/apps`
+  instead of `hicolor/scalable/apps`.
+- `/etc/gdm3/greeter.dconf-defaults` still pointed at Debian's removed
+  `/usr/share/images/vendor-logos/...` path, leaving a dangling `vendor-logos`
+  symlink after cleanup.
+
+Fixes:
+
+- All branding SVGs are mode `0644`; `0500-calamares-launcher.chroot` uses
+  `install -m 0644` into `hicolor/scalable/apps/install-aureon.svg` and
+  `remove-installer-launcher.sh` removes both scalable and legacy paths.
+- `9800-aureon-theme.hook.chroot` replaces the vendor emblem symlink with the
+  AUREON logo, overrides Fluent-red `distributor-logo.svg`, installs
+  `aureon-logo.svg` into hicolor/Fluent icon themes, and patches both GDM
+  greeter-default files (`/etc/gdm3/greeter.dconf-defaults` is also shipped
+  with the AUREON logo path). `os-release` declares `LOGO=aureon-logo`.
+- `aureon.script` loads `logo.png`/`text-logo.png`; the PNGs are rendered from
+  the authoritative SVGs by `scripts/generate-plymouth-pngs.py` (Inter font),
+  and unused SVG duplicates were removed from the theme directory.
+- `tests/validate-release-config.py` and `tests/static-checks.sh` were updated
+  for current filenames and branding/Plymouth safeguards; docs were reconciled;
+  stray empty `Checking`/`Configuring` files were removed.
+
+Static verification (2026-12-27): `bash tests/static-checks.sh`,
+`python3 tests/validate-dconf.py`, and `python3 tests/validate-release-config.py`
+all passed. No ISO rebuild, VM boot, or runtime GNOME/Plymouth/Calamares test
+was possible in this environment.
+
+---
+
+## 11. Fix-all follow-up (2026-12-27)
+
+Changes addressing the remaining source-addressable issues:
+
+- **Fluent theme pins:** `9800-aureon-theme.hook.chroot` pins Fluent GTK to
+  `2026-12-26` (`781a4b267faf55935141bdbd86af6a726c24ffaf`) and Fluent
+  icon/cursor to `2026-07-27` (`c70c2441bcf2ab8bbc267e55635c76d69f659a8b`).
+  The hook fetches each tag ref shallowly, checks out `FETCH_HEAD`, and fails
+  unless `git rev-parse HEAD` equals the pinned commit. Cursor themes
+  (`Fluent-cursors`, `Fluent-dark-cursors`) are preserved during icon-theme
+  pruning.
+- **Calamares display manager:** `displaymanager.conf` narrowed from seven
+  candidates to `displaymanagers: [gdm]`, matching `DMgdm` and the installed
+  `gdm3` package.
+- **amd64-only build scope:** `build.sh` and `auto/config` reject `i386`,
+  `armhf`, `arm64`, and unknown architectures; help text, docs, and tests state
+  `amd64` as the only supported target. `auto/config` continues to forward
+  `PROJECT_NAME`, `ISO_VOLUME`, `DISTRIBUTION`, and `ARCH` overrides.
+- **Shell/QML lint:** fixed shellcheck findings in hooks `8030`, `8090`,
+  `8100`, `8110`, and `5000`, `aureon-tor` nft chain brace quoting, and
+  `release-clean.sh` declarations/printf formatting/protected paths. Fixed
+  `show.qml` qmllint warnings by removing the unused `QtQuick.Controls` import
+  and qualifying `root.currentSlide`, `root.totalSlides`, and `root.getSource`.
+- **Tests:** added `tests/validate-calamares.py` (PyYAML optional) and
+  `tests/validate-docs.py`; extended `tests/validate-release-config.py` with
+  Fluent pin and cursor-preservation checks; extended
+  `tests/static-checks.sh` with shellcheck (when available), architecture
+  rejection/forwarding checks, and Calamares/docs validation; removed dead
+  substitution code from `tests/validate-dconf.py`.
+- **Docs:** reconciled stale counts, duplicate section numbering, removed
+  `install-extensions.sh`, architecture/display-manager/pin descriptions, and
+  tool availability across README, BUILD, CHANGELOG, PROJECT_STATE, and docs.
+
+Validation (executed 2026-12-27 with validation tools extracted under
+`/tmp/opencode`, not host-installed):
+
+- `bash tests/static-checks.sh` passed (shell syntax, dconf/216 keys against
+  329 schemas, grep/XML/permission/branding/Plymouth/desktop/package/color/
+  architecture checks).
+- `python3 tests/validate-dconf.py`, `validate-release-config.py`,
+  `validate-calamares.py` (16 YAML files parsed; 25 sequence modules present),
+  and `validate-docs.py` (38 local links across 17 docs) passed.
+- `shellcheck -x -S info` passed on 54 shell files; Qt6 `qmllint` on
+  `calamares/branding/aureon/show.qml` exited 0; `git ls-remote --tags` verified
+  the pinned tag commits.
+- Not run: clean ISO build, initramfs regeneration, QEMU/VMware BIOS/UEFI boot,
+  live GNOME/Plymouth/Calamares runtime checks (same environment blockers).

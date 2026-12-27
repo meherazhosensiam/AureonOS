@@ -13,7 +13,7 @@ No live desktop session was started in the verification environment; see [`VERIF
 | Database | Profile | Applies to | Sources |
 |---|---|---|---|
 | `local` | `user` | All users | `etc/dconf/db/local.d/` |
-| `gdm` | `gdm` | Login screen | `etc/dconf/db/gdm.d/00-aureon-login.in` |
+| `gdm` | `gdm` | Login screen | `etc/dconf/db/gdm.d/00-aureon-login` |
 
 Profiles:
 
@@ -25,17 +25,17 @@ Profiles:
 `local.d/` contains:
 
 - `00-aureon-extensions` — single enabled-extension list (17 UUIDs)
-- `01-aureon-defaults.in` — full-path GSettings defaults (interface, background, shell, app folders, keybindings)
+- `01-aureon-defaults` — full-path GSettings defaults (interface, background, shell, app folders, keybindings)
 - `10-*` — per-extension settings for the enabled extensions
 - `10-lockscreen-extension` — lockscreen background folder (empty default; no machine path)
 
-Templates ending in `.in` are substituted by `0010-project-identity-substitution.hook.chroot`.
+All identity values are hardcoded in configuration files; no template substitution is used.
 
 ### 2. User skeleton (`/etc/skel`)
 
 Current files:
 
-- `.bashrc.in`, `.zshrc.in`
+- `.bashrc`, `.zshrc`
 - `.config/autostart/evolution-data-server.desktop`, `.config/autostart/gnome-software-service.desktop` (disabled entries)
 - `.config/gtk-3.0/settings.ini`, `.config/gtk-4.0/settings.ini`
 - `.config/fastfetch/` configuration
@@ -43,12 +43,12 @@ Current files:
 
 The previous machine-specific GTK bookmarks file was removed because it pointed at another user's home directory. GNOME Files still shows the standard XDG places.
 
-`.zshrc.in` adds `$HOME/.local/bin` to `PATH` instead of a builder-specific path.
+`.zshrc` adds `$HOME/.local/bin` to `PATH` instead of a builder-specific path.
 
 ### 3. Autostart and services
 
-- `/etc/xdg/autostart/@PROJECT_ID@-welcome.desktop.in` launches `/usr/bin/@PROJECT_ID@-welcome` in GNOME.
-- systemd units: `aureon-cleanup.timer`, `@PROJECT_ID@-cleanup.service.in`, `clear-memory.service`.
+- `/etc/xdg/autostart/aureonos-welcome.desktop` launches `/usr/bin/aureonos-welcome` in GNOME.
+- systemd units: `aureon-cleanup.timer`, `aureon-cleanup.service`, `clear-memory.service`.
 - No first-login installer-shortcut service exists in the current tree.
 
 ## Themes and wallpapers
@@ -61,14 +61,14 @@ The previous machine-specific GTK bookmarks file was removed because it pointed 
 | Icon theme | `Fluent-red` | `icon-theme` |
 | Cursor theme | `Fluent-cursors` | `cursor-theme` |
 
-The hook also installs light GTK variants and keeps only the Fluent-red family to limit image size. `9999-aureon-compile-dconf.hook.chroot` runs last so compiled defaults reference installed themes.
+The hook also installs light GTK variants and keeps only the Fluent-red family plus the Fluent cursor themes, and it pins the upstream Fluent GTK/icon repositories to verified tags/commits before installing. `9999-aureon-compile-dconf.hook.chroot` runs last so compiled defaults reference installed themes.
 
 Wallpapers:
 
 - `/usr/share/backgrounds/aureon/dark.png`
 - `/usr/share/backgrounds/aureon/light.png`
 
-`01-aureon-defaults.in` sets the desktop and screensaver pictures; `00-aureon-login.in` sets the GDM logo and background to `/usr/share/aureonos/assets/logo.png` and the dark wallpaper.
+`01-aureon-defaults` sets the desktop and screensaver pictures; `00-aureon-login` and `/etc/gdm3/greeter.dconf-defaults` set the GDM logo to `/usr/share/aureonos/assets/logo.svg` and the dark wallpaper. Fluent-red's generic `distributor-logo.svg` and Debian's compiled GNOME About vendor emblem are overridden with the AUREON logo by `9800-aureon-theme.hook.chroot`; `os-release` declares `LOGO=aureon-logo`, installed under `hicolor/scalable/apps`. ArcMenu's `menu-button-icon` points directly at `/usr/share/aureonos/assets/logo.svg`, which is mode `0644` so the live user can read it.
 
 AUREON identity colors are `#D90429` (red), `#16A34A` (green), `#101820` (dark), and `#F8FAFC` (light). GNOME uses the named accent `red`; Calamares and GRUB use the hex palette.
 
@@ -96,7 +96,7 @@ user-theme@gnome-shell-extensions.gcampax.github.com
 window-switcher@tbepdb
 ```
 
-The dangling `ding@rastersoft.com` entry was removed; `gtk4-ding@smedius.gitlab.com` is the shipped implementation. Per-extension keys are split into `10-*` files; ArcMenu and dash-to-panel also have settings in `01-aureon-defaults.in`.
+The dangling `ding@rastersoft.com` entry was removed; `gtk4-ding@smedius.gitlab.com` is the shipped implementation. Per-extension keys are split into `10-*` files; ArcMenu and dash-to-panel settings live in their own `10-*` fragments and `01-aureon-defaults`.
 
 ## Interface defaults
 
@@ -119,7 +119,7 @@ The dangling `ding@rastersoft.com` entry was removed; `gtk4-ding@smedius.gitlab.
 
 ## Customization
 
-1. Change theme defaults in both `local.d/01-aureon-defaults.in` and `gdm.d/00-aureon-login.in`.
+1. Change theme defaults in `local.d/01-aureon-defaults` and `gdm.d/00-aureon-login` (plus `/etc/gdm3/greeter.dconf-defaults` for the greeter).
 2. Change the enabled extension set only in `local.d/00-aureon-extensions`; add per-extension keys in a matching `10-*` file.
 3. Replace wallpaper files under `/usr/share/backgrounds/aureon/`.
 4. Rebuild, then verify inside a booted session.

@@ -6,6 +6,34 @@ The format is based on **Keep a Changelog**, and this project follows **Semantic
 
 ---
 
+## [Unreleased] — 2026-12-27 branding and Plymouth repair
+
+### Fixed
+
+- **Branding SVG permissions:** all shipped AUREON branding SVGs are now mode `0644` (previously `0600`, unreadable by the non-root desktop user). The installer launcher hook installs `install-aureon.svg` with `install -m 0644` into `hicolor/scalable/apps` instead of the invalid `256x256/apps` SVG location, and `remove-installer-launcher.sh` removes both scalable and legacy paths.
+- **GNOME Settings > About:** Debian's `gnome-control-center` is compiled with `DISTRIBUTOR_LOGO=/usr/share/icons/vendor/scalable/emblems/emblem-vendor.svg`; `9800-aureon-theme.hook.chroot` now replaces that alternatives-managed symlink with the AUREON logo and overrides Fluent-red's generic `distributor-logo.svg`. `os-release` now declares `LOGO=aureon-logo`, installed into the hicolor/Fluent icon themes.
+- **GDM login branding:** `00-aureon-login` points to the readable AUREON SVG, `/etc/gdm3/greeter.dconf-defaults` is overridden with the AUREON logo path (the hook also patches both greeter-default copies), and branding cleanup removes the dangling `vendor-logos` symlinks.
+- **Plymouth boot animation:** restored PNG image loads in `aureon.script` (`logo.png`, `text-logo.png`); regenerated the theme PNGs from the authoritative SVGs and removed unused SVG duplicates from the initramfs theme directory.
+- **Tests and documentation:** updated `tests/validate-release-config.py` and `tests/static-checks.sh` for the concrete non-template filenames and added branding/XML/permission/PNG checks; reconciled README, BUILD, architecture, Calamares, desktop, hooks, implementation, and verification docs; removed stray empty `Checking`/`Configuring` artifacts.
+- **Fluent theme reproducibility:** `9800-aureon-theme.hook.chroot` now pins Fluent GTK to tag `2026-12-26` (`781a4b267faf55935141bdbd86af6a726c24ffaf`) and Fluent icon/cursor theme to tag `2026-07-27` (`c70c2441bcf2ab8bbc267e55635c76d69f659a8b`). Each repo is fetched shallowly by tag ref, checked out at `FETCH_HEAD`, and rejected unless `git rev-parse HEAD` matches the pinned commit. Fluent cursor themes are preserved when pruning non-red icon themes.
+- **Calamares display manager:** `displaymanager.conf` now lists only `gdm`, matching `DMgdm` and the `gdm3` package installed in the image, instead of listing seven unused display managers.
+- **Architecture scope:** `build.sh`, `auto/config`, tests, and docs now consistently restrict the build target to `amd64`; `i386`, `armhf`, `arm64`, and unknown values are rejected to match the amd64-only GRUB EFI/shim packages and package list. Caller overrides for `PROJECT_NAME`, `ISO_VOLUME`, and `DISTRIBUTION` still reach `lb config`.
+- **Shell/QML lint fixes:** fixed shellcheck findings in hooks `8030`/`8090`/`8100`/`8110`/`5000`, `aureon-tor` (nft chain braces quoted correctly for the shell), and `release-clean.sh` (declaration/command-substitution separation, `printf` safety, protected paths including `docs/`, `tests/`, `scripts/`, `local/`, `PROJECT_STATE.md`, `FIX_SUMMARY.md`, and `release-clean.sh`). Fixed Calamares `show.qml` qmllint findings by removing the unused `QtQuick.Controls` import and qualifying `root.currentSlide`, `root.totalSlides`, and `root.getSource`.
+- **Documentation consistency:** updated BUILD, ARCHITECTURE, BUILD_PIPELINE, CALAMARES, HOOKS, DESKTOP_CONFIGURATION, IMPLEMENTATION_REPORT, VERIFICATION, README, PROJECT_STATE, and release notes for current counts (`216` keys/`329` schemas, 34 POSIX hooks), amd64-only support, gdm-only display manager, pinned themes, and tooling/blocker status.
+
+### Added
+
+- `scripts/generate-plymouth-pngs.py` — reproducible renderer for Plymouth `logo.png`/`text-logo.png` from the authoritative SVGs (uses Inter, `python3-gi`, `Rsvg`, Cairo).
+- `tests/validate-calamares.py` — optional-PyYAML validation of all Calamares YAML files, `settings.conf` wiring/sequence modules, gdm-only `displaymanager.conf`, Plymouth/unpackfs/shellprocess/packages/users settings, and branding paths.
+- `tests/validate-docs.py` — checks local Markdown link and image targets across repository documentation.
+
+### Verification
+
+- `bash tests/static-checks.sh` passed (shell syntax: 12 bash/34 sh hooks and Python syntax; dconf compile and 216 keys against 329 schemas; 17 enabled Shell-48 extensions; branding SVG XML/permissions; GNOME About/GDM/ArcMenu/Calamares/installer integration; pinned Fluent commits; 5 Plymouth PNG images; 4 desktop entries; 105 apt package names; branding colors; no `/home/siam` paths; amd64-only architecture and `auto/config` override forwarding).
+- `python3 tests/validate-release-config.py`, `python3 tests/validate-dconf.py`, `python3 tests/validate-calamares.py` (PyYAML extracted under `/tmp/opencode`), and `python3 tests/validate-docs.py` (38 local links across 17 docs) passed.
+- `shellcheck -x -S info` (0.10.0 extracted under `/tmp/opencode`) passed on all 54 hook/script/wrapper files; Qt6 `qmllint` 6.8.2 on `show.qml` exited 0; all 16 Calamares YAML files parsed with PyYAML 6.0.2.
+- Not performed: clean ISO rebuild, initramfs regeneration, QEMU/VMware BIOS/UEFI boot, live GNOME About/GDM/ArcMenu/installer/Plymouth runtime checks, Calamares installation (no root/passwordless sudo, `debootstrap`, QEMU, or ISO present).
+
 ## [Unreleased]
 
 ### Fixed
@@ -25,7 +53,7 @@ The format is based on **Keep a Changelog**, and this project follows **Semantic
 
 ### Verification
 
-- `./tests/static-checks.sh` passed (217 validated dconf keys, 17 compatible enabled extensions, 5 self-contained Plymouth images, 105 apt package names).
+- `./tests/static-checks.sh` passed (216 validated dconf keys against 329 schemas, 17 compatible enabled extensions, 5 self-contained Plymouth images, 105 apt package names).
 - No ISO build, QEMU/VMware boot, Calamares installation, or live GNOME/Plymouth runtime test was possible in this environment (no root/passwordless sudo, `debootstrap`, QEMU, or VMware).
 
 ## [Unreleased] — 2026-12-23 session
@@ -42,7 +70,7 @@ The format is based on **Keep a Changelog**, and this project follows **Semantic
 - QEMU or VMware boot in Legacy BIOS and UEFI modes (no `qemu-system-x86_64`, no VMware).
 - Calamares installation and post-install boot.
 - Plymouth animation, live GNOME session, extension activation, new-user defaults.
-- `shellcheck` validation (unavailable).
+- `shellcheck` validation (unavailable at that time; later run on 2026-12-27 using an extracted binary — see the top [Unreleased] entry).
 
 ## [1.0.0] - Initial Release
 
@@ -80,7 +108,7 @@ The format is based on **Keep a Changelog**, and this project follows **Semantic
 
 * Some GNOME extensions may require updates after major GNOME releases.
 * Hardware support depends on the Debian 13 kernel and firmware available at build time.
-* `arm64` is not a supported build target; supported architectures are `amd64`, `i386`, and `armhf`.
+* `amd64` is the only supported build target; `i386`, `armhf`, and `arm64` are rejected.
 
 ---
 

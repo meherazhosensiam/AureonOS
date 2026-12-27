@@ -1,0 +1,40 @@
+---
+componentName:   aureon
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 800px,580px
+windowPlacement: center
+
+strings:
+    productName:         AUREON OS GNU/Linux
+    shortProductName:    AUREON OS
+    version:             1.0
+    shortVersion:        1.0
+    versionedName:       AUREON OS 1.0
+    shortVersionedName:  AUREON OS 1.0
+    bootloaderEntryName: AUREON OS
+    productUrl:          
+    supportUrl:          
+    knownIssuesUrl:      
+    releaseNotesUrl:     
+    donateUrl:           
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo:         "/usr/share/aureonos/assets/logo.svg"
+    productIcon:         "/usr/share/aureonos/assets/logo.svg"
+    productWelcome:      "/usr/share/aureonos/assets/text-logo.svg"
+    productBottom:       "/usr/share/aureonos/assets/text-logo.svg"
+
+slideshow:               "show.qml"
+
+style:
+   SidebarBackground:    "#101820"
+   SidebarText:          "#F8FAFC"
+   SidebarTextCurrent:   "#F8FAFC"
+   SidebarBackgroundCurrent: "#D90429"
+
+slideshowAPI: 2

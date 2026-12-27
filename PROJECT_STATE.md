@@ -8,20 +8,20 @@ Keep this file short and factual. Update it at the end of every working session.
 - Tagline / purpose: Debian-based desktop for productivity, security work, and development
 - Maintainer / repository owner: meherazhosensiam (from `origin` URL)
 - Repository: https://github.com/meherazhosensiam/AureonOS.git
-- Authoritative release state: `1.0.0 Initial Release` (`config/project.conf` version `1.0`)
+- Authoritative release state: `1.0.0 Initial Release` (default version `1.0` in `build.sh`/`auto/config`)
 - Identity colors: `#D90429` red, `#16A34A` green, `#101820` dark, `#F8FAFC` light
 
 ## Targets
 
-- Debian release: `trixie` (Debian 13), from `config/project.conf` and `auto/config`
-- Architecture(s): `amd64` default; `i386` and `armhf` accepted by `build.sh`/`auto/config`; `arm64` not supported
+- Debian release: `trixie` (Debian 13), from `auto/config`
+- Architecture(s): `amd64` only; `build.sh` and `auto/config` reject `i386`, `armhf`, `arm64`, and any other value
 - Archive areas: `main contrib non-free-firmware non-free`
 - Boot modes supported: BIOS (Syslinux live menu; GRUB i386-pc for installed systems via `grub-pc-bin`) + UEFI (GRUB EFI + `shim-signed`); Secure Boot runtime: UNVERIFIED
-- Desktop: GNOME + GDM3
+- Desktop: GNOME + GDM3; Calamares `displaymanager.conf` configures `gdm` only
 - Installer: Calamares, own configuration under `config/includes.chroot/etc/calamares/`; `calamares-settings-debian` is removed post-install
-- GTK theme: Fluent (`Fluent-red-Dark`, light variant installed), cloned from upstream at build time; version/commit not pinned
-- Cursor theme: Fluent-cursors
-- Icon theme: Fluent-red
+- GTK theme: Fluent (`Fluent-red-Dark`, light variant installed), pinned to `2026-12-26` (`781a4b267faf55935141bdbd86af6a726c24ffaf`) at build time
+- Cursor theme: Fluent-cursors, from the pinned icon-theme repo (`2026-07-27`, `c70c2441bcf2ab8bbc267e55635c76d69f659a8b`)
+- Icon theme: Fluent-red, from the pinned icon-theme repo (`2026-07-27`, `c70c2441bcf2ab8bbc267e55635c76d69f659a8b`)
 - Live user: `aureon` (from `bootappend-live` in `auto/config`)
 - Debian Installer: disabled (`--debian-installer false`)
 
@@ -30,8 +30,9 @@ Keep this file short and factual. Update it at the end of every working session.
 - Build host OS/version: Debian GNU/Linux 13 (trixie)
 - live-build version: `1:20250505+deb13u1`
 - Build command: `sudo ./build.sh`
-- Available tools: `xorriso`, `mksquashfs`, `dconf`, `desktop-file-validate`, `apt-cache`
-- Missing tools: `debootstrap`, `qemu-system-x86_64`, `shellcheck`
+- Available host tools: `xorriso`, `mksquashfs`, `dconf`, `desktop-file-validate`, `apt-cache`
+- Validation tools extracted under `/tmp/opencode` (not installed host-wide): `shellcheck` 0.10.0, PyYAML 6.0.2, Qt6 `qmllint` 6.8.2 with Qt libraries from the pre-fix chroot
+- Missing tools: `debootstrap`, `qemu-system-x86_64`, host-wide `shellcheck`/PyYAML; no isolated GNOME/QML renderer
 - Privileges: session user is not root; no passwordless sudo
 - Typical build time / ISO size: UNKNOWN (no build executed here)
 
@@ -43,11 +44,12 @@ Keep this file short and factual. Update it at the end of every working session.
 | Baseline ISO boots (UEFI) | UNKNOWN | no ISO built or booted in this workspace |
 | Calamares install works | UNKNOWN | config reviewed; no install test |
 | Installed system boots | UNKNOWN | no install test |
-| Theme defaults applied | Static verified | all 217 dconf keys match full `/org/gnome/...` paths/schema/type/range; no live session test |
-| Branding | Static verified | Calamares/GRUB colors aligned; runtime appearance untested |
+| Theme defaults applied | Static verified | all 216 dconf keys match full `/org/gnome/...` paths/schema/type/range; no live session test |
+| Branding | Static verified | branding SVGs mode 0644; vendor emblem/GDM/ArcMenu/installer/Calamares integration checked; PNG Plymouth assets generated from authoritative SVGs; runtime appearance untested |
 | Tool metapackages | N/A | curated package list, no metapackages |
 | Package names | Verified | 105 unique names found in host apt index (incl. `grub-pc-bin`) |
-| Static source checks | Passed | `./tests/static-checks.sh` re-run 2026-12-23: 216 dconf keys, 17 enabled Shell-48-compatible extensions, 5 self-contained Plymouth images, 105 apt package names, shell syntax, desktop entries, branding colors, no `/home/siam` paths |
+| Static source checks | Passed | `./tests/static-checks.sh` re-run 2026-12-27: shell syntax, dconf compile/216 keys against 329 schemas, 17 enabled Shell-48-compatible extensions, branding SVG XML/permissions, GNOME About/GDM/ArcMenu/Calamares/installer integration, 5 Plymouth PNG images, 4 desktop entries, 105 apt package names, branding colors, no `/home/siam` paths, amd64-only architecture and option forwarding |
+| Tool-based static validation | Passed | `shellcheck -x -S info` clean on 54 shell files; PyYAML parsed 16 Calamares YAML files and `validate-calamares.py` passed (gdm-only displaymanager, 25 sequence modules present); Qt6 `qmllint` on Calamares `show.qml` exited 0; `validate-docs.py` resolved 38 local links across 17 docs |
 
 ## Decisions (append, never silently overwrite)
 
@@ -70,27 +72,30 @@ Keep this file short and factual. Update it at the end of every working session.
 - 2026-12-22: Restore GNOME extension config from `ff0b48f^:extensions/dconf-db/aureon.d/` only (no user data); use full `/org/gnome/...` dconf section paths, one `10-*` fragment per extension, and system dconf defaults that never override user preferences.
 - 2026-12-22: Exclude `ding@rastersoft.com` (stub, not shipped) and machine-specific backup values (`siam-vmwarevirtualplatform`, `/home/siam/Downloads`, removed Security Center).
 - 2026-12-22: Make the AUREON Plymouth theme self-contained inside `ImageDir` so Debian's initramfs hook copies all assets; pulse progress only until real boot progress arrives.
+- 2026-12-27: Fix branding readability and integration: all shipped branding SVGs mode `0644`; override Debian's compile-time GNOME About vendor emblem and Fluent `distributor-logo` with the AUREON SVG; declare `LOGO=aureon-logo`; point GDM greeter defaults and ArcMenu at the readable SVG; install the installer icon under `hicolor/scalable/apps` and clean scalable/legacy paths from installed targets.
+- 2026-12-27: Restore Plymouth PNG loading; keep authoritative SVGs under `/usr/share/aureonos/assets/`, render `logo.png`/`text-logo.png` into the theme with `scripts/generate-plymouth-pngs.py`, and remove unused SVG duplicates from the initramfs theme directory.
+- 2026-12-27: Align tests and docs with the concrete non-template identity tree; single Calamares branding copy under `etc/calamares/branding/aureon`.
+- 2026-12-27: Pin Fluent GTK theme to tag `2026-12-26` (`781a4b267faf55935141bdbd86af6a726c24ffaf`) and Fluent icon/cursor theme to tag `2026-07-27` (`c70c2441bcf2ab8bbc267e55635c76d69f659a8b`); the hook fetches each tag ref shallowly, checks out `FETCH_HEAD`, and fails unless `git rev-parse HEAD` equals the pinned commit.
+- 2026-12-27: Narrow Calamares `displaymanager.conf` to `displaymanagers: [gdm]`; Calamares `DMgdm` handles `gdm3`, the only display manager installed.
+- 2026-12-27: Restrict the supported build architecture to `amd64` in `build.sh`, `auto/config`, tests, and docs; `i386`/`armhf`/`arm64` are rejected because package lists, GRUB EFI/shim packages, and installer config are amd64-specific.
+- 2026-12-27: Keep the 12 disabled bundled extensions as optional capabilities (recorded earlier); document that decision rather than listing it as an open issue.
 
 ## Open issues
 
 - [ ] No ISO build, QEMU boot, or Calamares installation has been executed; blocked by missing root/`debootstrap`/QEMU.
-- [ ] Fluent theme repos are cloned at `HEAD` (`git clone --depth=1`); pin to a tag/commit for reproducibility.
-- [ ] `displaymanager.conf` lists several display managers though only GDM is installed; validate against a real install before narrowing it.
-- [ ] `shellcheck`, PyYAML, and a QML renderer are unavailable; those validations remain unrun.
-- [ ] 12 bundled extensions are enabled=false; confirm whether they are intentional user options or removable image weight.
-- [ ] Pre-existing WIP deleted `extensions/`, first-login service, and Debian Calamares branding; preserved as-is, not restored.
-- [ ] Boot splash readability/animation on real BIOS+UEFI boot not verified (theme assets and initramfs behavior fixed statically only).
-- [ ] Icon/accent/wallpaper defaults not verified in a running live/installed GNOME session (217 dconf keys validated against GSettings schemas).
+- [ ] Boot splash readability/animation on real BIOS+UEFI boot not verified (PNG theme assets fixed statically only; no initramfs rebuild or boot test).
+- [ ] Icon/accent/wallpaper defaults, GNOME Settings > About logo, GDM logo, ArcMenu button, and installer icon not verified in a running GNOME session (paths/permissions/XML validated statically only).
 - [ ] Desktop installer shortcut visibility not verified in a running live session (skel Desktop file added).
+- [ ] Generated `chroot/`/`binary/` artifacts dated 2026-12-24 predate the 2026-12-27 branding/Plymouth and fix-all source changes; a new ISO build is required before runtime verification.
 - [ ] Calamares BIOS/MBR, BIOS/GPT (BIOS Boot Partition), UEFI/GPT installs and installed-system boots not tested; no root/debootstrap/QEMU.
-- [ ] `i386`/`armhf` architectures would need arch-specific GRUB package lists (amd64-only GRUB packages already used).
+- [ ] Pre-existing WIP deleted `extensions/`, first-login service, and Debian Calamares branding; preserved as-is, not restored.
 
 ## Third-party sources
 
 | Name | URL | Pinned version/commit | License | Used for |
 |---|---|---|---|---|
-| Fluent GTK theme | https://github.com/vinceliuice/Fluent-gtk-theme.git | UNVERIFIED (`--depth=1`, no pin). Tags available via `git ls-remote --tags <url>`; latest `2025-04-17` = `76f8112ff22d81b372f7081c4fad13e9a08227de` | upstream repo | GTK theme |
-| Fluent icon/cursor theme | https://github.com/vinceliuice/Fluent-icon-theme.git | UNVERIFIED (`--depth=1`, no pin). Tags available via `git ls-remote --tags <url>`; latest `2025-02-26` = `e18d747d1ee0761e349caf290ee2c0405bf07851` | upstream repo | Icon and cursor themes |
+| Fluent GTK theme | https://github.com/vinceliuice/Fluent-gtk-theme.git | Pin: tag `2026-12-26` = `781a4b267faf55935141bdbd86af6a726c24ffaf` (verified via `git ls-remote --tags`; hook checks `git rev-parse HEAD`) | upstream repo | GTK theme |
+| Fluent icon/cursor theme | https://github.com/vinceliuice/Fluent-icon-theme.git | Pin: tag `2026-07-27` = `c70c2441bcf2ab8bbc267e55635c76d69f659a8b` (verified via `git ls-remote --tags`; hook checks `git rev-parse HEAD`) | upstream repo | Icon and cursor themes |
 | Calamares | Debian package `calamares` | suite version | upstream | Installer |
 | GNOME Shell extensions | vendored under `config/includes.chroot/usr/share/gnome-shell/extensions/` | UNKNOWN per extension | upstream per extension | Desktop shell |
 
@@ -117,9 +122,31 @@ Keep this file short and factual. Update it at the end of every working session.
 - No code changes made (environment cannot build/test; changes would be unverifiable).
 - Blocker unchanged: no root/passwordless sudo, no `debootstrap`, no `qemu-system-x86_64`, no `shellcheck`, no VMware.
 
+## This session (2026-12-27)
+
+- Goal: audit and repair AUREON branding/logo integration (ArcMenu, installer launcher, GNOME About/GDM, pixmaps/icon theme, Calamares) and restore the broken Plymouth boot animation.
+- Root causes found: (1) all newly added branding SVGs were mode `0600`, so non-root desktop consumers could not read them while root-run Calamares still could; (2) `aureon.script` loaded `logo.svg`/`text-logo.svg` although Plymouth's image loader does not support SVG, and the theme PNG logos had been removed; (3) Debian's GNOME Settings binary is compiled with `DISTRIBUTOR_LOGO=/usr/share/icons/vendor/scalable/emblems/emblem-vendor.svg`, while `os-release` had no `LOGO=`; (4) the installer launcher installed an SVG under `hicolor/256x256/apps`; (5) GDM greeter defaults still pointed at a removed Debian vendor-logo path.
+- Result: source fixes applied; `logo.png`/`text-logo.png` regenerated from authoritative SVGs; hooks, tests, and docs updated; `bash tests/static-checks.sh` passed (shell syntax, 216 dconf keys, 17 enabled Shell-48 extensions, branding/SVG/GNOME/GDM/ArcMenu/Calamares/installer checks, 5 Plymouth PNG images, 4 desktop entries, 105 apt packages).
+- Not run: clean ISO rebuild, initramfs regeneration, QEMU/VMware BIOS/UEFI boot, live GNOME About/GDM/ArcMenu/installer/Plymouth runtime checks, Calamares installation.
+- Blockers unchanged: no root/passwordless sudo, no `debootstrap`, no `qemu-system-x86_64`, no host-wide `shellcheck`, no ISO present.
+
+## This session (2026-12-27) — fix-all follow-up
+
+- Goal: resolve all remaining source-addressable open issues and documentation/test gaps.
+- Changes:
+  - `9800-aureon-theme.hook.chroot`: pinned Fluent GTK/icon/cursor repos to exact tags/commits with shallow tag fetch, `FETCH_HEAD` checkout, and `git rev-parse HEAD` verification; preserved Fluent cursor themes during cleanup.
+  - `displaymanager.conf`: narrowed to `displaymanagers: [gdm]`.
+  - Build architecture: restricted `build.sh`, `auto/config`, tests, and docs to `amd64`; reject `i386`, `armhf`, `arm64`.
+  - Shell/QML fixes: shellcheck-clean hooks/wrappers (`8030`, `8090`, `8100`, `8110`, `5000`, `aureon-tor`, `release-clean.sh`), qualified `show.qml` accesses and removed unused import; fixed `release-clean.sh` protected paths and printf safety.
+  - Tests: added `tests/validate-calamares.py`, `tests/validate-docs.py`; extended `validate-release-config.py` and `static-checks.sh` for pins, gdm-only displaymanager, amd64-only enforcement, `auto/config` overrides, and docs links; removed dead substitution code from `validate-dconf.py`.
+  - Docs: reconciled BUILD, ARCHITECTURE, BUILD_PIPELINE, CALAMARES, HOOKS, DESKTOP_CONFIGURATION, IMPLEMENTATION_REPORT, VERIFICATION, README, CHANGELOG.
+- Validation passed: `bash tests/static-checks.sh`; `validate-dconf.py`; `validate-release-config.py`; `validate-calamares.py` (with PyYAML); `validate-docs.py`; `shellcheck -x -S info` (54 shell files); `qmllint` on `show.qml` (exit 0); YAML parse of 16 Calamares files.
+- Not run: clean ISO build, initramfs regeneration, QEMU/VMware BIOS/UEFI boot, live GNOME/Plymouth/Calamares runtime checks.
+- Blockers: no root/passwordless sudo, no `debootstrap`, no `qemu-system-x86_64`, no ISO present; validation tools extracted under `/tmp/opencode` (not host-installed).
+
 ## Last build
 
-- Date: none in this workspace
-- Result: not attempted (environment blocked)
-- Log: `docs/VERIFICATION.md` records static checks only
+- Date: 2026-12-24 pre-fix artifacts inspected (`chroot/`, `binary/`, `cache/`); not rebuilt after the 2026-12-27 fixes
+- Result: not attempted in this session (environment blocked)
+- Log: `logs/build-2026-12-23_23-32-48.log` (pre-fix build); `docs/VERIFICATION.md` records static checks only
 - Tested in: none (no QEMU BIOS/UEFI or hardware run)

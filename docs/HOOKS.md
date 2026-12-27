@@ -17,7 +17,7 @@ Do not edit files under `chroot/`, `binary/`, `cache/`, or `.build/`; those are 
 |---|---|---|
 | 0400 | `default-user-sudo.chroot` | Adds the live user to the sudo group |
 | 0450 | `remove-old-calamares-launcher.chroot` | Removes obsolete launcher names |
-| 0500 | `calamares-launcher.chroot` | Creates `install-${PROJECT_ID}.desktop` and installs the hicolor icon |
+| 0500 | `calamares-launcher.chroot` | Creates `install-aureonos.desktop` and installs `install-aureon.svg` into `hicolor/scalable/apps` (mode 0644) |
 | 1000 | `create-mtab-symlink.hook.chroot` | Links `/etc/mtab` to `/proc/self/mounts` |
 | 1010 | `enable-cryptsetup.hook.chroot` | Adds cryptsetup support to initramfs |
 | 1020 | `create-locales-files.hook.chroot` | Generates configured locales |
@@ -26,7 +26,6 @@ Do not edit files under `chroot/`, `binary/`, `cache/`, or `.build/`; those are 
 | 5020 | `update-glx-alternative.hook.chroot` | Updates the GLX alternative |
 | 5030 | `update-plocate-database.hook.chroot` | Refreshes plocate database |
 | 5040 | `update-nvidia-alternative.hook.chroot` | Updates NVIDIA alternatives |
-| 5050 | `dracut.hook.chroot` | Dracut-related configuration |
 | 8000 | `remove-adjtime-configuration.hook.chroot` | Clears adjtime from the image |
 | 8010 | `remove-backup-files.hook.chroot` | Removes backup files |
 | 8020 | `remove-dbus-machine-id.hook.chroot` | Removes D-Bus machine ID |
@@ -44,7 +43,7 @@ Do not edit files under `chroot/`, `binary/`, `cache/`, or `.build/`; those are 
 | 9020 | `remove-man-cache.hook.chroot` | Removes man-page cache |
 | 9985 | `tmp-mount-hardening.hook.chroot` | Hardens `/tmp` via systemd |
 | 9990 | `remove-firmware-installers.hook.chroot` | Removes firmware installer entries |
-| 9995 | `aureon-branding-cleanup.hook.chroot` | Removes Debian branding assets |
+| 9995 | `aureon-branding-cleanup.hook.chroot` | Removes Debian branding assets and dangling vendor logo links |
 | 9997 | `trust-installer-desktop.hook.chroot` | Marks the installer launcher trusted |
 | 9999 | `remove-gnome-wallpapers.chroot` | Removes stock GNOME wallpapers |
 
@@ -52,14 +51,12 @@ Do not edit files under `chroot/`, `binary/`, `cache/`, or `.build/`; those are 
 
 | Order | Hook | Purpose |
 |---|---|---|
-| 0005 | `copy-project-config.hook.chroot` | Refreshes `/etc/aureon/project.conf` from the canonical build config |
 | 0010 | `disable-kexec-tools.hook.chroot` | Preseeds kexec-tools to avoid a prompt |
-| 0010 | `project-identity-substitution.hook.chroot` | Substitutes `@PROJECT_*@` placeholders in `.in`/`.template` files |
 | 0011 | `set-plymouth-theme.hook.chroot` | Sets `aureon` as the Plymouth theme and rebuilds initramfs |
 | 0012 | `set-display-manager.hook.chroot` | Enables GDM |
 | 0050 | `disable-sysvinit-tmpfs.hook.chroot` | Disables legacy SysV tmpfs handling |
 | 9700 | `install-custom-packages.hook.chroot` | Installs local `.deb` files from `/usr/local/share/aureon/packages/` |
-| 9800 | `aureon-theme.hook.chroot` | Installs and verifies Fluent GTK/icon/cursor themes |
+| 9800 | `aureon-theme.hook.chroot` | Installs commit-pinned Fluent themes, overrides AUREON vendor emblem/icons and GDM greeter logo, updates icon caches |
 | 98 | `lightweight-startup.hook.chroot` | Disables unnecessary autostart entries |
 | 98 | `set-zsh-default.hook.chroot` | Sets Zsh as the default shell |
 | 98 | `strip-services.hook.chroot` | Disables selected unused services |
@@ -70,15 +67,14 @@ Do not edit files under `chroot/`, `binary/`, `cache/`, or `.build/`; those are 
 | 99 | `enable-clear-memory.hook.chroot` | Enables the memory cleanup service |
 | 99 | `usbguard.hook.chroot` | Enables USBGuard |
 
-Ordering is lexical on the full filename: `0010-disable...` runs before `0010-project...`, `98-*` sorts before `9800-aureon-theme`, and `99-*` sorts after `9800`. All live-stage hooks run after all normal-stage hooks regardless of their numeric prefixes; use zero-padded four-digit prefixes for new hooks.
+Ordering is lexical on the full filename: `0010-disable...` runs before `0011-set-plymouth...`, `98-*` sorts before `9800-aureon-theme`, and `99-*` sorts after `9800`. All live-stage hooks run after all normal-stage hooks regardless of their numeric prefixes; use zero-padded four-digit prefixes for new hooks.
 
 ## Critical chains
 
 ```text
 0500 launcher ──► 9997 trust ──► Calamares shellprocess cleanup
-0005 config ──► 0010 substitution ──► dconf / GDM / Calamares templates
-9800 themes ──► 9999 dconf compile
-0011 Plymouth theme ──► initramfs ──► boot splash
+9800 themes + AUREON emblem/icon/GDM overrides ──► 9999 dconf compile
+0011 Plymouth theme (PNGs from authoritative SVGs) ──► initramfs ──► boot splash
 ```
 
 ## Removed hooks and why
@@ -107,4 +103,4 @@ while IFS= read -r -d '' f; do
 done < <(find config/hooks -type f -print0)
 ```
 
-`shellcheck` is recommended but was unavailable in the verification environment; see [`VERIFICATION.md`](VERIFICATION.md).
+Shellcheck validation (`shellcheck -x -S info`) passed for all hooks, helper scripts, and build/cleanup wrappers on 2026-12-27 using a shellcheck 0.10.0 binary extracted under `/tmp/opencode` (not installed host-wide). See [`VERIFICATION.md`](VERIFICATION.md).

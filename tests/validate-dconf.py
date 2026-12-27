@@ -27,10 +27,6 @@ SCHEMA_DIRS = [
     "/usr/share/glib-2.0/schemas",
 ]
 DCONF_DB = os.path.join(ROOT, "config/includes.chroot/etc/dconf/db")
-SUBSTITUTIONS = {
-    "@PROJECT_ID@": "aureonos",
-    "@PROJECT_NAME@": "AUREON OS",
-}
 
 
 def parse_keyfile(path):
@@ -49,8 +45,6 @@ def parse_keyfile(path):
             entries.append((lineno, "error", section, None, "missing '=' separator"))
             continue
         key, value = (x.strip() for x in line.split("=", 1))
-        for placeholder, replacement in SUBSTITUTIONS.items():
-            value = value.replace(placeholder, replacement)
         entries.append((lineno, "key", section, key, value))
     return entries
 
