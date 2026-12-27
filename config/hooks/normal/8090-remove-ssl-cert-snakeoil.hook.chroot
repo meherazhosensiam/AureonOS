@@ -6,7 +6,8 @@ set -e
 
 if [ -e /etc/ssl/certs/ssl-cert-snakeoil.pem ]
 then
-	rm -f /etc/ssl/certs/$(openssl x509 -hash -noout -in /etc/ssl/certs/ssl-cert-snakeoil.pem)
+	cert_hash="$(openssl x509 -hash -noout -in /etc/ssl/certs/ssl-cert-snakeoil.pem)"
+	rm -f "/etc/ssl/certs/${cert_hash}"
 
 	rm -f /etc/ssl/certs/ssl-cert-snakeoil.pem
 	rm -f /etc/ssl/private/ssl-cert-snakeoil.key

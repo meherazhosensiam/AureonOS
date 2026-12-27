@@ -27,10 +27,13 @@ set -Eeuo pipefail
 IFS=$'\n\t'
 
 # Global constants
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME
 readonly SCRIPT_VERSION="2.0.0"
-readonly PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly START_TIME="$(date +%s)"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly PROJECT_ROOT
+START_TIME="$(date +%s)"
+readonly START_TIME
 
 # ANSI colour codes
 readonly C_RESET='\033[0m'
@@ -69,7 +72,14 @@ readonly PROTECTED_PATHS=(
     ".github"
     "auto"
     "config"
+    "docs"
+    "local"
+    "scripts"
+    "tests"
     "build.sh"
+    "release-clean.sh"
+    "PROJECT_STATE.md"
+    "FIX_SUMMARY.md"
     "README.md"
     "LICENSE.md"
     "SECURITY.md"
@@ -100,23 +110,23 @@ timestamp() {
 }
 
 log_info() {
-    printf "${C_CYAN}[%s]${C_RESET} ${C_WHITE}%s${C_RESET}\n" "$(timestamp)" "$*"
+    printf '%b[%s]%b %b%s%b\n' "$C_CYAN" "$(timestamp)" "$C_RESET" "$C_WHITE" "$*" "$C_RESET"
 }
 
 log_ok() {
-    printf "${C_CYAN}[%s]${C_RESET} ${C_GREEN}✓ %s${C_RESET}\n" "$(timestamp)" "$*"
+    printf '%b[%s]%b %b✓ %s%b\n' "$C_CYAN" "$(timestamp)" "$C_RESET" "$C_GREEN" "$*" "$C_RESET"
 }
 
 log_warn() {
-    printf "${C_CYAN}[%s]${C_RESET} ${C_YELLOW}⚠ %s${C_RESET}\n" "$(timestamp)" "$*"
+    printf '%b[%s]%b %b⚠ %s%b\n' "$C_CYAN" "$(timestamp)" "$C_RESET" "$C_YELLOW" "$*" "$C_RESET"
 }
 
 log_err() {
-    printf "${C_CYAN}[%s]${C_RESET} ${C_RED}✗ %s${C_RESET}\n" "$(timestamp)" "$*" >&2
+    printf '%b[%s]%b %b✗ %s%b\n' "$C_CYAN" "$(timestamp)" "$C_RESET" "$C_RED" "$*" "$C_RESET" >&2
 }
 
 log_step() {
-    printf "\n${C_BLUE}[%s]${C_RESET} ${C_BOLD}${C_MAGENTA}==> %s${C_RESET}\n" "$(timestamp)" "$*"
+    printf '\n%b[%s]%b %b%b==> %s%b\n' "$C_BLUE" "$(timestamp)" "$C_RESET" "$C_BOLD" "$C_MAGENTA" "$*" "$C_RESET"
 }
 
 # Signal handling
@@ -140,7 +150,7 @@ trap 'on_error ${LINENO} $?' ERR
 
 # UI helpers
 print_banner() {
-    printf "${C_CYAN}"
+    printf '%b' "$C_CYAN"
     cat <<'EOF'
    ___                            ____  ____
   / _ | __ _____  ___  ___  ___  / __ \/ __/
@@ -148,9 +158,9 @@ print_banner() {
 /_/ |_|\_,_/_//_/\___/\___/_//_/\____/___/
 
 EOF
-    printf "${C_RESET}"
-    printf "${C_BOLD}${C_WHITE}          AUREON OS - Release Cleanup Utility${C_RESET}\n"
-    printf "${C_WHITE}          Version %s${C_RESET}\n\n" "${SCRIPT_VERSION}"
+    printf '%b' "$C_RESET"
+    printf '%b%b          AUREON OS - Release Cleanup Utility%b\n' "$C_BOLD" "$C_WHITE" "$C_RESET"
+    printf '%b          Version %s%b\n\n' "$C_WHITE" "${SCRIPT_VERSION}" "$C_RESET"
 }
 
 print_warning_box() {
@@ -158,13 +168,13 @@ print_warning_box() {
     local border
     border=$(printf '%*s' "${width}" '' | tr ' ' '#')
 
-    printf "${C_BG_RED}${C_WHITE}${C_BOLD}\n"
+    printf '%b%b%b\n' "$C_BG_RED" "$C_WHITE" "$C_BOLD"
     printf "%s\n" "${border}"
     printf "#%*s#\n" $((width - 2)) ""
     printf "#%*s%s%*s#\n" 20 "" "!!!  DESTRUCTIVE OPERATION WARNING  !!!" 19 ""
     printf "#%*s#\n" $((width - 2)) ""
     printf "%s\n" "${border}"
-    printf "${C_RESET}${C_RED}${C_BOLD}\n"
+    printf '%b%b%b\n' "$C_RESET" "$C_RED" "$C_BOLD"
     cat <<EOF
 
   This script will PERMANENTLY DELETE the following from:
@@ -184,14 +194,15 @@ print_warning_box() {
   THIS ACTION CANNOT BE UNDONE.
 
   BACK UP any files you care about before continuing.
-  Source code, .git/, .github/, auto/, config/, local/, build.sh, project
-  documents (README, LICENSE, SECURITY, CHANGELOG, CONTRIBUTING, SUPPORTED,
-  BUILD) and branding images (applications.png, desktop.png, lockscreen.png)
-  are never touched by this script, but everything else listed above WILL
-  be removed.
+  Source code, .git/, .github/, auto/, config/, local/, docs/, scripts/,
+  tests/, build.sh, release-clean.sh, project documents (README, LICENSE,
+  SECURITY, CHANGELOG, CONTRIBUTING, SUPPORTED, BUILD, PROJECT_STATE,
+  FIX_SUMMARY) and branding images (applications.png, desktop.png,
+  lockscreen.png) are never touched by this script, but everything else
+  listed above WILL be removed.
 
 EOF
-    printf "${C_RESET}"
+    printf '%b' "$C_RESET"
 }
 
 print_usage() {
@@ -373,12 +384,12 @@ remove_pattern_group() {
         counter_ref=$(( counter_ref + 1 ))
 
         if [[ "${DRY_RUN}" == true ]]; then
-            printf "  ${C_YELLOW}[dry-run] would remove:${C_RESET} %s (%s)\n" \
-                "${file}" "$(human_readable_size "${size}")"
+            printf '  %b[dry-run] would remove:%b %s (%s)\n' \
+                "$C_YELLOW" "$C_RESET" "${file}" "$(human_readable_size "${size}")"
         else
             rm -f -- "${file}"
-            printf "  ${C_GREEN}removed:${C_RESET} %s (%s)\n" \
-                "${file}" "$(human_readable_size "${size}")"
+            printf '  %bremoved:%b %s (%s)\n' \
+                "$C_GREEN" "$C_RESET" "${file}" "$(human_readable_size "${size}")"
         fi
     done
 }
@@ -455,7 +466,7 @@ print_summary() {
 
     log_step "Cleanup summary"
 
-    printf "${C_WHITE}"
+    printf '%b' "$C_WHITE"
     printf "  %-28s %s\n" "ISO / image files removed:" "${STAT_ISO_COUNT}"
     printf "  %-28s %s\n" "Log files removed:" "${STAT_LOG_COUNT}"
     printf "  %-28s %s\n" "Temporary files removed:" "${STAT_TMP_COUNT}"
@@ -463,16 +474,17 @@ print_summary() {
     printf "  %-28s %s\n" "Directories removed:" "${STAT_DIR_COUNT}"
     printf "  %-28s %s\n" "Total space reclaimed:" "$(human_readable_size "${STAT_TOTAL_BYTES}")"
     printf "  %-28s %ss\n" "Elapsed time:" "${elapsed}"
-    printf "${C_RESET}\n"
+    printf '%b\n' "$C_RESET"
 
     if [[ "${DRY_RUN}" == true ]]; then
-        printf "${C_YELLOW}${C_BOLD}Dry-run complete — no files were actually deleted.${C_RESET}\n\n"
+        printf '%b%bDry-run complete — no files were actually deleted.%b\n\n' \
+            "$C_YELLOW" "$C_BOLD" "$C_RESET"
         return 0
     fi
 
-    printf "${C_GREEN}${C_BOLD}✓ Cleanup completed successfully.${C_RESET}\n"
-    printf "${C_WHITE}Recommended next step before committing:${C_RESET}\n"
-    printf "  ${C_CYAN}git status${C_RESET}\n\n"
+    printf '%b%b✓ Cleanup completed successfully.%b\n' "$C_GREEN" "$C_BOLD" "$C_RESET"
+    printf '%bRecommended next step before committing:%b\n' "$C_WHITE" "$C_RESET"
+    printf '  %bgit status%b\n\n' "$C_CYAN" "$C_RESET"
 }
 
 # Argument parsing
@@ -514,7 +526,8 @@ confirm_action() {
     fi
 
     local reply
-    printf "${C_BOLD}${C_YELLOW}Type YES (or y/yes) to proceed with permanent deletion: ${C_RESET}"
+    printf '%b%bType YES (or y/yes) to proceed with permanent deletion: %b' \
+        "$C_BOLD" "$C_YELLOW" "$C_RESET"
     read -r reply
     # Normalize: trim whitespace and lowercase for case-insensitive comparison.
     reply="$(printf '%s' "$reply" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"

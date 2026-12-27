@@ -9,5 +9,5 @@ set -e
 
 if [ -e /etc/udev/rules.d ]
 then
-	> /etc/udev/rules.d/70-persistent-cd.rules
+	: > /etc/udev/rules.d/70-persistent-cd.rules
 fi

@@ -6,6 +6,7 @@ set -e
 #
 # This allows to use using apt-file out-of-the-box.
 
+# shellcheck source=/dev/null
 . /live-build/config/binary
 
 if command -v apt-file >/dev/null && [ "${LB_APT_INDICES}" = "true" ]
