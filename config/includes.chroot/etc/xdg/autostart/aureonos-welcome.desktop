@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AUREON OS Welcome
+Comment=Welcome to AUREON OS
+Exec=/usr/bin/aureonos-welcome
+Terminal=false
+StartupNotify=true
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=GNOME;

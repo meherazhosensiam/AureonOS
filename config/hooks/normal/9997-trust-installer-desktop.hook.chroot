@@ -9,12 +9,7 @@ set -e
 # This works for both live and installed systems.
 # ============================================================
 
-# Load project config for PROJECT_ID
-if [ -f "/etc/aureon/project.conf" ]; then
-    . /etc/aureon/project.conf
-else
-    PROJECT_ID="aureonos"
-fi
+PROJECT_ID="aureonos"
 
 DESKTOP_FILE="/usr/share/applications/install-${PROJECT_ID}.desktop"
 SKEL_DESKTOP="/etc/skel/Desktop/install-${PROJECT_ID}.desktop"
