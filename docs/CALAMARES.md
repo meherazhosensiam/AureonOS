@@ -19,22 +19,22 @@ config/includes.chroot/etc/calamares/
 │   ├── machineid.conf
 │   ├── mount.conf
 │   ├── fstab.conf
-│   ├── bootloader.conf.in
+│   ├── bootloader.conf
 │   ├── packages.conf
 │   ├── plymouthcfg.conf
 │   ├── shellprocess.conf
 │   └── finished.conf
 └── branding/aureon/
-    ├── branding.desc.in
-    ├── show.qml.in
+    ├── branding.desc
+    ├── show.qml
     ├── stylesheet.qss
-    ├── logo.png
-    ├── welcome.png
-    ├── applications.png
-    └── desktop.png
+    ├── logo.svg
+    ├── welcome.svg
+    ├── applications.svg
+    └── desktop.svg
 ```
 
-A second copy of the AUREON branding exists at `config/includes.chroot/usr/share/calamares/branding/aureon/`. `settings.conf` documents that `/etc/calamares/branding` takes precedence over `SHARE/calamares/branding`, so both copies are kept in sync rather than deleted. Upstream `usr/share/calamares/branding/default/` remains available as a Calamares fallback.
+Only one AUREON branding copy is shipped, at `config/includes.chroot/etc/calamares/branding/aureon/` (`settings.conf` prefers `/etc/calamares/branding`). Upstream `usr/share/calamares/branding/default/` remains available as a Calamares fallback. All branding SVGs are installed mode `0644` so the non-root live desktop user and Calamares can both read them.
 
 ## Module sequence
 
@@ -70,7 +70,7 @@ This copies the customized live filesystem to the target, including the theme, d
 
 ### displaymanager
 
-The shipped config lists display managers in this order: `slim`, `sddm`, `lightdm`, `gdm`, `mdm`, `lxdm`, `kdm`. Only those present in the image are configured; `gdm3` is the display manager installed by AUREON OS. `basicSetup` and `sysconfigSetup` are disabled.
+The shipped config lists only `gdm` (`displaymanagers: [gdm]`). Calamares' `DMgdm` implementation handles the `gdm3` paths installed by AUREON OS; no other display manager is present in the image. `basicSetup` and `sysconfigSetup` are disabled.
 
 ### packages
 
@@ -93,11 +93,11 @@ script:
   - "/usr/local/lib/calamares/remove-installer-launcher.sh"
 ```
 
-Runs in the live environment while `/target` is mounted. The script reads `PROJECT_ID` from `/target/etc/aureon/project.conf` and removes:
+Runs in the live environment while `/target` is mounted. The script uses hardcoded `PROJECT_ID=aureonos` and removes:
 
 - `/usr/share/applications/install-${PROJECT_ID}.desktop`
 - `/etc/skel/Desktop/install-${PROJECT_ID}.desktop`
-- `/usr/share/icons/hicolor/256x256/apps/install-aureon.png`
+- `/usr/share/icons/hicolor/scalable/apps/install-aureon.svg` (and the legacy `256x256/apps` path if present)
 
 The helper was restored during remediation; previously `shellprocess.conf` referenced a missing file.
 
@@ -107,7 +107,7 @@ The helper was restored during remediation; previously `shellprocess.conf` refer
 
 ## Branding
 
-`branding.desc.in` uses `componentName: aureon`, matching the branding directory name; `@PROJECT_NAME@` and `@PROJECT_VERSION@` are substituted at build time. Logos/welcome images resolve to `/usr/share/@PROJECT_ID@/assets/`.
+`branding.desc` uses `componentName: aureon`, matching the branding directory name. Identity values (AUREON OS, 1.0) are hardcoded. Logos/welcome images resolve to `/usr/share/aureonos/assets/`.
 
 Colors follow the AUREON palette:
 
@@ -118,7 +118,7 @@ Colors follow the AUREON palette:
 | Dark backgrounds | `#101820` |
 | Light text | `#F8FAFC` |
 
-The two branding copies are kept byte-identical for `branding.desc.in`, `stylesheet.qss`, and `show.qml.in`.
+`branding.desc` references `/usr/share/aureonos/assets/logo.svg` and `text-logo.svg`; the local slideshow references `welcome.svg`, `applications.svg`, `desktop.svg`, and `logo.svg` inside the branding directory.
 
 ## Installer launcher chain
 
@@ -134,7 +134,7 @@ Calamares shellprocess removes it from /target before umount
 
 ## Customization
 
-1. Edit templates under `config/includes.chroot/etc/calamares/` (and mirror changes to the `usr/share/calamares/branding/aureon/` copy when touching branding).
+1. Edit files under `config/includes.chroot/etc/calamares/` (keep branding SVGs mode `0644`).
 2. Keep `componentName` equal to the branding directory name.
 3. Only add module configs for modules present in `/usr/lib/calamares/modules` or locally installed Calamares module paths.
 4. Rebuild and run a full test installation before documenting behavior as verified.
@@ -145,7 +145,7 @@ Calamares shellprocess removes it from /target before umount
 |---|---|
 | Branding component error | `componentName` must match the `aureon` directory name |
 | Launcher still present after install | Confirm `shellprocess` is in the Exec sequence and the helper exists in the target image |
-| Missing logo | Confirm `/usr/share/aureonos/assets/logo.png` exists after placeholder substitution |
+| Missing logo | Confirm `/usr/share/aureonos/assets/logo.svg` exists in the target image |
 | Plymouth not applied | Confirm `plymouthcfg.conf`, target theme files, and initramfs order |
 | User shell wrong | Confirm `zsh` is installed and `users.conf` sets `/bin/zsh` |
 | Module not found | Check `/usr/lib/calamares/modules` and local module paths |

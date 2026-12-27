@@ -1,6 +1,6 @@
 # Building AUREON OS
 
-This document describes how to build the AUREON OS ISO from the source tree. The authoritative identity and version live in [`config/project.conf`](config/project.conf).
+This document describes how to build the AUREON OS ISO from the source tree. Identity and version defaults live in `build.sh` and `auto/config`; the files under `config/includes.chroot/` carry the matching concrete AUREON values.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ This document describes how to build the AUREON OS ISO from the source tree. The
 - 50 GB free disk space recommended; builds are likely to fail below ~30 GB
 - Stable internet access for Debian package downloads
 
-`build.sh` checks and installs these build packages by default: `live-build`, `debootstrap`, `xorriso`, `squashfs-tools`, `dosfstools`, `mtools`, `git`, `curl`, plus architecture-specific GRUB packages.
+`build.sh` checks and installs these build packages by default: `live-build`, `debootstrap`, `xorriso`, `squashfs-tools`, `dosfstools`, `mtools`, `git`, `curl`, plus the amd64 BIOS/UEFI GRUB packages.
 
 ## Clone
 
@@ -40,7 +40,7 @@ sudo ./build.sh [OPTIONS]
 
 | Option | Effect |
 |---|---|
-| `-a, --arch ARCH` | Target architecture: `amd64` (default), `i386`, or `armhf`. `arm64` is not supported. |
+| `-a, --arch ARCH` | Target architecture: `amd64` (default and only supported target). Any other value is rejected. |
 | `-v, --version VERSION` | Override the version used in the ISO filename. Default: `1.0`. |
 | `-n, --name NAME` | Override the display/ISO application name. Also updates the ISO volume unless `--iso-volume` is given. |
 | `--iso-name NAME` | Set the exact output ISO filename. |
@@ -64,8 +64,8 @@ sudo ./build.sh
 # Custom version and ISO name
 sudo ./build.sh --version 1.1 --iso-name AUREON-1.1.iso
 
-# Use another supported architecture
-sudo ./build.sh --arch i386
+# Explicit amd64 target (the only supported architecture)
+sudo ./build.sh --arch amd64
 
 # Inspect resolved options without building (no root required)
 ./build.sh --dry-run --name "Test OS" --iso-volume TESTVOL
@@ -80,8 +80,8 @@ A full build typically takes 15–60 minutes depending on hardware and network s
 
 | File | Purpose |
 |---|---|
-| `config/project.conf` | Canonical name, ID, live user, version, and base distribution |
-| `auto/config` | `lb config` options; reads `project.conf` and caller overrides |
+| `build.sh` | Build wrapper and default name, ID, version, and ISO filename |
+| `auto/config` | `lb config` options and default name/ID/live user/version, with caller overrides |
 | `config/package-lists/` | Packages installed in the live filesystem |
 | `config/hooks/normal/`, `config/hooks/live/` | Build-time configuration scripts |
 | `config/includes.chroot/` | Files copied into the live filesystem |

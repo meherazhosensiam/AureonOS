@@ -13,7 +13,7 @@
 ---
 
 <p align="center">
-  <img src="config/includes.chroot/usr/share/aureonos/assets/logo.png" alt="AUREON OS logo" width="180">
+  <img src="config/includes.chroot/usr/share/aureonos/assets/logo.svg" alt="AUREON OS logo" width="180">
 </p>
 
 <h1 align="center">AUREON OS</h1>
@@ -58,7 +58,7 @@ The identity uses the AUREON red accent `#D90429`, green accent `#16A34A`, the d
 - Fluent-inspired GTK, icon, and cursor theme defaults.
 - Bundled GNOME Shell extensions with a single enabled set.
 - Firefox ESR, productivity tools, and a curated security/networking tool set.
-- Reproducible source-of-truth configuration in [`config/project.conf`](config/project.conf).
+- Concrete AUREON identity files under `config/includes.chroot/` and build parameters in `auto/config` and `build.sh`.
 
 ---
 
@@ -68,7 +68,6 @@ The identity uses the AUREON red accent `#D90429`, green accent `#16A34A`, the d
 AureonOS/
 ├── auto/                         # live-build entry points (config, clean)
 ├── config/
-│   ├── project.conf              # canonical identity and version
 │   ├── package-lists/            # packages installed in the live image
 │   ├── hooks/normal/             # chroot-stage hooks
 │   ├── hooks/live/               # later chroot-stage hooks
@@ -77,6 +76,7 @@ AureonOS/
 │   └── bootloaders/              # GRUB/Syslinux branding
 ├── build.sh                      # build automation wrapper
 ├── release-clean.sh              # optional release-tree cleanup
+├── scripts/                      # helper scripts (Plymouth PNG renderer)
 ├── docs/                         # architecture and component documentation
 ├── tests/                        # static validation helpers
 ├── PROJECT_STATE.md              # current project state and open issues
@@ -101,7 +101,7 @@ See [BUILD.md](BUILD.md) for prerequisites, supported options, and troubleshooti
 sudo ./build.sh
 ```
 
-The build reads identity values from `config/project.conf`. Command-line overrides for architecture, version, name, ISO filename/volume, and distribution are forwarded to `auto/config`.
+Identity values are defined in `auto/config` and `build.sh`, with matching concrete AUREON files under `config/includes.chroot/`. Command-line overrides for architecture, version, name, ISO filename/volume, and distribution are forwarded to `auto/config`.
 
 > Building from a modified working tree may produce an experimental image. Validate every generated ISO before use.
 
@@ -112,11 +112,16 @@ The build reads identity values from `config/project.conf`. Command-line overrid
 Static checks available in this repository:
 
 ```bash
-bash -n build.sh release-clean.sh auto/config
-bash -n config/hooks/live/9800-aureon-theme.hook.chroot
-sh -n config/hooks/live/0005-copy-project-config.hook.chroot
-dconf compile /tmp/aureon-dconf.db config/includes.chroot/etc/dconf/db/local.d
+bash tests/static-checks.sh
+python3 tests/validate-dconf.py
+python3 tests/validate-release-config.py
+python3 tests/validate-calamares.py
+python3 tests/validate-docs.py
 ```
+
+`validate-calamares.py` parses the Calamares YAML when `python3-yaml` is available and reports a skip otherwise. `static-checks.sh` also runs `shellcheck` when it is installed.
+
+Plymouth PNGs are generated from the authoritative SVGs in `config/includes.chroot/usr/share/aureonos/assets/` by `scripts/generate-plymouth-pngs.py` (requires `python3-gi`, `gir1.2-rsvg-2.0`, `python3-gi-cairo`, and the Inter font).
 
 See [docs/VERIFICATION.md](docs/VERIFICATION.md) for what has actually been executed, tool availability, and environment limitations. Full ISO generation and QEMU boot/install testing require root, `debootstrap`, and `qemu-system-x86_64`.
 

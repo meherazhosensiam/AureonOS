@@ -5,10 +5,7 @@ This document maps the current source tree after the `refactor/audit` remediatio
 ## 1. Build and runtime model
 
 ```text
-config/project.conf
-        │ identity, version, base distribution
-        ▼
-build.sh ──► auto/config ──► lb config ──► lb build ──► ISO + SHA256
+auto/config ──► lb config ──► lb build ──► ISO + SHA256
    │                                            │
    │                                            ├─ config/package-lists/*.chroot
    │                                            ├─ config/hooks/{normal,live}/
@@ -19,7 +16,7 @@ build.sh ──► auto/config ──► lb config ──► lb build ──► 
 ```
 
 - `build.sh` is automation, not configuration. It resolves CLI options, checks dependencies, optionally runs `lb clean`, calls `auto/config`, runs `lb build`, names the ISO, writes the checksum, and optionally invokes `release-clean.sh`.
-- `auto/config` is the live-build configuration source of truth. It sources `config/project.conf` and forwards CLI overrides for distribution, name, and ISO volume.
+- `auto/config` is the live-build configuration source of truth. It uses hardcoded AUREON OS identity values and forwards CLI overrides for distribution, name, and ISO volume.
 - `config/common`, `config/binary`, `config/chroot`, `config/bootstrap`, and `config/source` are generated `lb config` snapshots. Do not edit them by hand; `auto/config` regenerates them.
 - `binary/`, `chroot/`, `cache/`, `.build/`, and `logs/` are generated outputs.
 
@@ -27,13 +24,12 @@ build.sh ──► auto/config ──► lb config ──► lb build ──► 
 
 | Path | Role | Source / generated |
 |---|---|---|
-| `auto/config` | `lb config` invocation: suite `trixie`, `amd64` default, archive areas, boot parameters, ISO metadata, no Debian Installer | Source |
+| `auto/config` | `lb config` invocation: suite `trixie`, `amd64` only, archive areas, boot parameters, ISO metadata, no Debian Installer | Source |
 | `auto/clean` | Thin `lb clean` wrapper | Source |
-| `config/project.conf` | Canonical `PROJECT_NAME`, `PROJECT_ID`, `PROJECT_USERNAME`, `PROJECT_VERSION`, `BASE_DISTRIBUTION` | Source |
 | `config/package-lists/aureon.list.chroot` | Main package set: GNOME, GDM3, Calamares, Plymouth, Firefox ESR, fonts, security/networking tools, Flatpak, guest utilities | Source |
 | `config/package-lists/live.list.chroot` | Live-boot/live-config packages | Source |
-| `config/hooks/normal/` | 32 build-time chroot hooks: sudo, launcher, mtab, locales, apt caches, reproducibility cleanup, branding cleanup, wallpaper cleanup | Source |
-| `config/hooks/live/` | 17 later chroot-stage hooks: project-config refresh, placeholder substitution, Plymouth, GDM, local `.deb` install, Fluent themes, services, dconf compile | Source |
+| `config/hooks/normal/` | Build-time chroot hooks: sudo, launcher, mtab, locales, apt caches, reproducibility cleanup, branding cleanup, wallpaper cleanup | Source |
+| `config/hooks/live/` | Later chroot-stage hooks: Plymouth, GDM, local `.deb` install, Fluent themes, services, dconf compile | Source |
 | `config/includes.chroot/` | Runtime files: dconf databases, Calamares config/branding, skel, systemd units, wallpapers, logo, Plymouth theme, shell extensions | Source |
 | `config/includes.chroot/usr/share/gnome-shell/extensions/` | 29 bundled extensions; 17 are enabled by dconf | Source |
 | `config/includes.binary/boot/grub/grub.cfg` | Live ISO GRUB menu | Source |
@@ -56,7 +52,7 @@ Hooks are executable scripts named `NNNN-name.hook.chroot`. Lower numbers run fi
 |---|---|
 | `0400-default-user-sudo` | Adds the configured live user to sudo |
 | `0450-remove-old-calamares-launcher` | Removes obsolete launcher filenames |
-| `0500-calamares-launcher` | Creates `/usr/share/applications/install-${PROJECT_ID}.desktop` and icon |
+| `0500-calamares-launcher` | Creates `/usr/share/applications/install-aureonos.desktop` and icon |
 | `1000`–`1020` | mtab symlink, cryptsetup initramfs support, locale generation |
 | `5000`–`5050` | apt/xapian/GLX/plocate/NVIDIA caches, dracut configuration |
 | `8000`–`8110` | Reproducibility cleanup: logs, machine IDs, host keys, temp files, udev rules |
@@ -71,13 +67,10 @@ Hooks are executable scripts named `NNNN-name.hook.chroot`. Lower numbers run fi
 
 | Hook | Responsibility |
 |---|---|
-| `0005-copy-project-config` | Refreshes `/etc/aureon/project.conf` from `/live-build/config/project.conf` |
-| `0010-project-identity-substitution` | Replaces `@PROJECT_*@` placeholders in `.in`/`.template` files |
-| `0010-disable-kexec-tools`, `0050-disable-sysvinit-tmpfs` | Debconf and legacy tmpfs adjustments |
 | `0011-set-plymouth-theme` | Sets the AUREON Plymouth theme and rebuilds initramfs |
 | `0012-set-display-manager` | Enables GDM |
 | `9700-install-custom-packages` | Installs local `.deb` packages from `/usr/local/share/aureon/packages/` |
-| `9800-aureon-theme` | Installs and verifies Fluent GTK/icon/cursor themes |
+| `9800-aureon-theme` | Installs commit-pinned Fluent GTK/icon/cursor themes, verifies the pinned HEADs, overrides AUREON vendor emblem/icon/GDM logo |
 | `98-*` | Lightweight startup, zsh default, service stripping |
 | `99-*` | Flatpak, cleanup timer, memory cleanup, USBGuard |
 | `9998-aureon-terminal-profile` | Terminal profile defaults |
@@ -86,7 +79,6 @@ Hooks are executable scripts named `NNNN-name.hook.chroot`. Lower numbers run fi
 ### Critical dependencies
 
 ```text
-0005 project config ──► 0010 placeholder substitution ──► dconf/Calamares/GDM
 9800 theme install ──► 9999 dconf compile
 0500 launcher create ──► 9997 trust launcher ──► Calamares shellprocess cleanup
 0011 Plymouth theme ──► initramfs ──► boot splash
@@ -96,13 +88,12 @@ The duplicate live-stage `9997` trust hook and `0090` initramfs hook were remove
 
 ## 4. Identity and desktop configuration flow
 
-- `config/project.conf` is the canonical identity table.
-- `0005-copy-project-config.hook.chroot` makes it available at `/etc/aureon/project.conf`.
-- `0010-project-identity-substitution.hook.chroot` substitutes `@PROJECT_NAME@`, `@PROJECT_ID@`, `@PROJECT_USERNAME@`, `@PROJECT_VERSION@`, and related values in shipped templates.
+- All identity values (AUREON OS, aureonos, 1.0) are hardcoded directly in configuration files; no template substitution or identity abstraction layer is used.
 - `config/includes.chroot/etc/dconf/db/local.d/` contains the user-system defaults; `gdm.d/` contains login-screen defaults. `profile/user` and `profile/gdm` select those databases.
 - `config/includes.chroot/etc/dconf/db/local.d/00-aureon-extensions` is the single enabled-extension list; per-extension settings live in `10-*` files.
-- AUREON wallpapers are under `/usr/share/backgrounds/aureon/`; logo assets are under `/usr/share/aureonos/assets/`.
-- Plymouth defaults to `Theme=aureon` in `/etc/plymouth/plymouthd.conf`; the theme source is under `/usr/share/plymouth/themes/aureon/`.
+- AUREON wallpapers are under `/usr/share/backgrounds/aureon/`; authoritative logo assets are under `/usr/share/aureonos/assets/` and are installed mode `0644`.
+- Branding integration: GNOME Settings > About reads Debian's compile-time vendor emblem path `/usr/share/icons/vendor/scalable/emblems/emblem-vendor.svg`, overridden by `9800-aureon-theme.hook.chroot`; `os-release` declares `LOGO=aureon-logo`, installed into `hicolor`/Fluent icon themes; GDM reads `gdm.d/00-aureon-login` and `/etc/gdm3/greeter.dconf-defaults`; ArcMenu points at `/usr/share/aureonos/assets/logo.svg`; the installer launcher uses `hicolor/scalable/apps/install-aureon.svg`.
+- Plymouth defaults to `Theme=aureon` in `/etc/plymouth/plymouthd.conf`; the theme source is under `/usr/share/plymouth/themes/aureon/` and loads PNG assets only (SVG is not supported by Plymouth's image loader). `scripts/generate-plymouth-pngs.py` renders those PNGs from the authoritative SVGs.
 - GRUB live-menu branding is in `config/bootloaders/` and `config/includes.binary/boot/grub/grub.cfg`.
 
 ## 5. Calamares flow
@@ -114,39 +105,40 @@ Configuration root: `config/includes.chroot/etc/calamares/`.
 | `settings.conf` | Module search paths and Show/Exec sequences |
 | `modules/unpackfs.conf` | Copies `/run/live/medium/live/filesystem.squashfs` to the target |
 | `modules/users.conf` | User groups, sudo, Zsh default shell, no root password |
-| `modules/displaymanager.conf` | Display-manager candidates including GDM |
+| `modules/displaymanager.conf` | Configures GDM only (`displaymanagers: [gdm]`) |
 | `modules/plymouthcfg.conf` | Sets the AUREON splash on the target |
 | `modules/shellprocess.conf` | Runs `remove-installer-launcher.sh` with `dontChroot: true` |
-| `modules/welcome.conf`, `mount.conf`, `fstab.conf`, `machineid.conf`, `bootloader.conf.in`, `finished.conf` | Remaining install steps |
-| `branding/aureon/` | `branding.desc.in`, `show.qml.in`, logo/welcome images, stylesheet |
+| `modules/welcome.conf`, `mount.conf`, `fstab.conf`, `machineid.conf`, `bootloader.conf`, `finished.conf` | Remaining install steps |
+| `branding/aureon/` | `branding.desc`, `show.qml`, SVG logo/slides, stylesheet |
 
 The cleanup script at `config/includes.chroot/usr/local/lib/calamares/remove-installer-launcher.sh` removes the generated launcher, skel copy, and hicolor icon from `/target` before unmount.
 
-Branding is also present under `config/includes.chroot/usr/share/calamares/branding/aureon/`; its role is consolidated in [`CALAMARES.md`](CALAMARES.md).
+Only `/etc/calamares/branding/aureon/` is shipped; upstream `/usr/share/calamares/branding/default/` remains available as a fallback. See [`CALAMARES.md`](CALAMARES.md).
 
 ## 6. Custom applications and services
 
-- `usr/local/bin/` contains the system cleanup helper, Tor helper, and a legacy `install-extensions.sh`. The latter has no build/runtime references and is retained pending an explicit removal decision.
+- `usr/local/bin/` contains the system cleanup helper and Tor helper. The dead `install-extensions.sh` script was removed in the earlier remediation.
 - systemd units under `etc/systemd/system/` and `etc/systemd/user/` implement cleanup timers and memory cleanup; no first-login installer shortcut service exists in the current tree.
 
 ## 7. Duplication and simplification status
 
 | Area | Current decision |
 |---|---|
-| Identity values | Centralized in `config/project.conf`; chroot copy refreshed at build time |
+| Identity values | Hardcoded in configuration files; no abstraction layer |
 | Trust/initramfs hooks | Duplicates removed; one implementation per responsibility |
 | Plymouth theme | Single default in `plymouthd.conf`; one theme-setting hook |
-| Dconf appearance command | Dangling `@PROJECT_ID@-appearance` replaced with `gnome-tweaks` |
+| Dconf appearance command | Dangling `aureonos-appearance` replaced with `gnome-tweaks` |
 | Personal `/home/...` paths | Removed from shipped config |
 | Legacy `config/chroot_local-includes/` | Removed; live-build uses `config/includes.chroot/` |
-| Calamares branding | Duplicated under `etc/` and `usr/share/`; kept until an install test confirms which path Calamares loads |
+| Calamares branding | Single copy under `etc/calamares/branding/aureon` (`settings.conf` precedence); no duplicate under `usr/share/` |
 | Bundled extensions | 29 shipped, 17 enabled; unused ones retained until a package-size review is performed |
 | Generated `config/*` snapshots | Kept as live-build artifacts; `auto/config` remains authoritative |
 
 ## 8. Known open issues
 
 - No ISO build, QEMU boot, or Calamares install has been executed in this environment; tool and privilege limitations are documented in [`VERIFICATION.md`](VERIFICATION.md).
-- `arm64` is not supported despite older documentation; docs now state `amd64`, `i386`, and `armhf`.
-- Branding color consistency is being reconciled with `#D90429` / `#16A34A`.
+- Runtime appearance in a live GNOME session (About/GDM/ArcMenu/installer icon, Plymouth animation, extension defaults) and a clean Calamares install remain unverified; only static/XML/permission/configuration checks were run.
+- Generated `chroot/`, `binary/`, and `cache/` artifacts predate the latest source fixes and require a rebuild before runtime validation.
 - No GitHub Actions workflow is present; the orphan npm publishing template was removed because it had no root `package.json` or build integration.
-- Security Center was removed from the image (no source, no packaged artifact shipped).
+
+Decisions already applied: `amd64` is the only supported architecture (other values are rejected), the AUREON palette is aligned to `#D90429` / `#16A34A` / `#101820` / `#F8FAFC`, and Security Center was removed from the image (no source or packaged artifact shipped).
