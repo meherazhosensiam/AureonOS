@@ -1,0 +1,34 @@
+# AUREON OS - GDM greeter defaults
+# Based on Debian's /etc/gdm3/greeter.dconf-defaults with the AUREON logo.
+# The generated greeter database compiles /usr/share/gdm/dconf, whose
+# 90-debian-settings link points to this file.
+
+# Login manager options
+# =====================
+[org/gnome/login-screen]
+logo='/usr/share/aureonos/assets/logo.svg'
+
+# - Disable user list
+# disable-user-list=true
+# - Disable restart buttons
+# disable-restart-buttons=true
+# - Show a login welcome message
+# banner-message-enable=true
+# banner-message-text='Welcome'
+# - Don't use a fingerprint reader for authentication
+# enable-fingerprint-authentication=false
+# - Don't use a smartcard reader for authentication
+enable-smartcard-authentication=false
+
+# Automatic suspend
+# =================
+[org/gnome/settings-daemon/plugins/power]
+# - Time inactive in seconds before suspending with AC power
+#   1200=20 minutes, 0=never
+# sleep-inactive-ac-timeout=1200
+# - What to do after sleep-inactive-ac-timeout
+#   'blank', 'suspend', 'shutdown', 'hibernate', 'interactive' or 'nothing'
+# sleep-inactive-ac-type='suspend'
+# - As above but when on battery
+# sleep-inactive-battery-timeout=1200
+# sleep-inactive-battery-type='suspend'

@@ -30,6 +30,36 @@ set -e
 
 export DEBIAN_FRONTEND=noninteractive
 
+# Pinned Fluent theme sources. Each tag is fetched shallowly and its checked-out
+# HEAD is verified against the exact commit below so a moved or retagged
+# upstream ref cannot silently change the image contents.
+readonly FLUENT_GTK_URL="https://github.com/vinceliuice/Fluent-gtk-theme.git"
+readonly FLUENT_GTK_TAG="2026-12-26"
+readonly FLUENT_GTK_COMMIT="781a4b267faf55935141bdbd86af6a726c24ffaf"
+readonly FLUENT_ICON_URL="https://github.com/vinceliuice/Fluent-icon-theme.git"
+readonly FLUENT_ICON_TAG="2026-07-27"
+readonly FLUENT_ICON_COMMIT="c70c2441bcf2ab8bbc267e55635c76d69f659a8b"
+
+clone_pinned() {
+    local url="$1"
+    local tag="$2"
+    local commit="$3"
+    local dest="$4"
+    local actual
+
+    rm -rf -- "$dest"
+    git init -q "$dest"
+    git -C "$dest" remote add origin "$url"
+    git -C "$dest" fetch --quiet --depth 1 origin "refs/tags/$tag"
+    git -C "$dest" checkout --quiet --detach FETCH_HEAD
+    actual="$(git -C "$dest" rev-parse HEAD)"
+    if [ "$actual" != "$commit" ]; then
+        echo "ERROR: $dest checked out $actual, expected $commit ($tag)" >&2
+        exit 1
+    fi
+    echo "  OK: $dest pinned to $tag ($actual)"
+}
+
 apt-get update
 
 # Dependencies for theme compilation
@@ -49,9 +79,10 @@ cd /tmp
 ########################################
 # Provides: Fluent-red-Dark, Fluent-red-Light (and other colors)
 # Installed to: /usr/share/themes/
-git clone --depth=1 https://github.com/vinceliuice/Fluent-gtk-theme.git
+clone_pinned "$FLUENT_GTK_URL" "$FLUENT_GTK_TAG" "$FLUENT_GTK_COMMIT" \
+    /tmp/Fluent-gtk-theme
 
-cd Fluent-gtk-theme
+cd /tmp/Fluent-gtk-theme
 
 # Install ONLY red variants (AUREON brand color)
 # Dark variant (primary for AUREON)
@@ -60,32 +91,71 @@ cd Fluent-gtk-theme
 # Light variant (for light mode support)
 ./install.sh -t red -c light -s standard --tweaks blur --libadwaita
 
-cd ..
+cd /tmp
 
 ########################################
 # Fluent Icon Theme
 ########################################
 # Provides: Fluent-red (and other colors)
 # Installed to: /usr/share/icons/
-git clone --depth=1 https://github.com/vinceliuice/Fluent-icon-theme.git
+clone_pinned "$FLUENT_ICON_URL" "$FLUENT_ICON_TAG" "$FLUENT_ICON_COMMIT" \
+    /tmp/Fluent-icon-theme
 
-cd Fluent-icon-theme
+cd /tmp/Fluent-icon-theme
 
 # Install ONLY red variants
 ./install.sh red
-
-cd ..
 
 ########################################
 # Fluent Cursor Theme
 ########################################
 # Provides: Fluent-cursors, Fluent-dark-cursors
 # Installed to: /usr/share/icons/
-cd Fluent-icon-theme
-cd cursors
+cd /tmp/Fluent-icon-theme/cursors
 ./install.sh
-cd ..
-cd ..
+
+cd /tmp
+
+########################################
+# AUREON brand emblem overrides
+########################################
+# Debian's gnome-control-center is compiled with
+# DISTRIBUTOR_LOGO=/usr/share/icons/vendor/scalable/emblems/emblem-vendor.svg,
+# which is an alternatives-managed symlink to desktop-base artwork. Replace
+# the symlink with the AUREON logo so Settings > About shows AUREON branding.
+LOGO="/usr/share/aureonos/assets/logo.svg"
+VENDOR_EMBLEM_DIR="/usr/share/icons/vendor/scalable/emblems"
+if [ -d "$VENDOR_EMBLEM_DIR" ] && [ -f "$LOGO" ]; then
+    rm -f "$VENDOR_EMBLEM_DIR/emblem-vendor.svg"
+    install -m 0644 "$LOGO" "$VENDOR_EMBLEM_DIR/emblem-vendor.svg"
+fi
+
+# Install a resolvable LOGO icon name (os-release LOGO=aureon-logo) and
+# override the generic distributor-logo icons shipped by Fluent themes.
+if [ -f "$LOGO" ]; then
+    install -D -m 0644 "$LOGO" /usr/share/icons/hicolor/scalable/apps/aureon-logo.svg
+    install -D -m 0644 "$LOGO" /usr/share/icons/hicolor/scalable/apps/distributor-logo.svg
+    for distro_logo in /usr/share/icons/Fluent-red*/scalable/apps/distributor-logo.svg; do
+        [ -e "$distro_logo" ] || [ -L "$distro_logo" ] || continue
+        rm -f "$distro_logo"
+        install -m 0644 "$LOGO" "$distro_logo"
+    done
+    for icon_dir in /usr/share/icons/Fluent-red*; do
+        if [ -d "$icon_dir/scalable/apps" ]; then
+            install -m 0644 "$LOGO" "$icon_dir/scalable/apps/aureon-logo.svg"
+        fi
+    done
+fi
+
+# GDM greeter defaults: replace Debian's logo path in the file that
+# /usr/share/gdm/dconf/90-debian-settings links to, and in the packaged copy.
+for greeter_defaults in \
+    /etc/gdm3/greeter.dconf-defaults \
+    /usr/share/gdm/greeter.dconf-defaults; do
+    if [ -f "$greeter_defaults" ]; then
+        sed -i "s|^logo=.*|logo='$LOGO'|" "$greeter_defaults"
+    fi
+done
 
 ########################################
 # Verification
@@ -105,7 +175,7 @@ for theme in \
 done
 
 echo "==> Updating icon caches..."
-for icon_dir in /usr/share/icons/Fluent-red*; do
+for icon_dir in /usr/share/icons/hicolor /usr/share/icons/Fluent-red*; do
     if [ -f "$icon_dir/index.theme" ]; then
         gtk-update-icon-cache -f -t "$icon_dir" 2>/dev/null || true
         echo "  Updated cache: $icon_dir"
@@ -117,9 +187,9 @@ done
 ########################################
 # Remove build directories to save space
 rm -rf \
-    Fluent-gtk-theme \
-    Fluent-icon-theme \
-    fluent-cursor
+    /tmp/Fluent-gtk-theme \
+    /tmp/Fluent-icon-theme \
+    /tmp/fluent-cursor
 
 # Remove any non-red theme variants that may have been installed
 # Keep only Fluent-red-* themes
@@ -135,10 +205,10 @@ for theme_dir in /usr/share/themes/Fluent-*; do
     esac
 done
 
-# Keep only Fluent-red* icon themes
+# Keep only Fluent-red* icon themes and the Fluent cursor themes.
 for icon_dir in /usr/share/icons/Fluent-*; do
     case "$(basename "$icon_dir")" in
-        Fluent-red|Fluent-red-dark|Fluent-red-light)
+        Fluent-red|Fluent-red-dark|Fluent-red-light|Fluent-cursors|Fluent-dark-cursors)
             echo "  Keeping: $(basename "$icon_dir")"
             ;;
         *)

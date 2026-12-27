@@ -8,13 +8,10 @@ set -e
 # regenerates the initramfs to include the theme.
 #
 # EXECUTION ORDER: Runs during LIVE hook stage (after normal hooks).
-# This runs AFTER project identity substitution (0010-project-identity-substitution),
-# so the plymouth template files (*.in) have been processed to their final form.
-#
 # The theme files are in:
 #   config/includes.chroot/usr/share/plymouth/themes/aureon/
 # These are copied to the chroot during chroot_includes_before_packages
-# stage, then processed by the substitution hook to replace placeholders.
+# stage.
 #
 # COMMAND:
 #   plymouth-set-default-theme -R "aureon"

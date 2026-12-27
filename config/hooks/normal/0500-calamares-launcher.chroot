@@ -7,24 +7,22 @@ set -e
 # Creates the system-wide .desktop file for the Applications menu.
 # Filename uses PROJECT_ID (aureonos) for consistency with cleanup script.
 # Display name uses PROJECT_NAME (AUREON OS).
-# Icon uses the AUREON logo installed at /usr/share/aureonos/assets/logo.png
+# Icon uses the AUREON logo installed at /usr/share/aureonos/assets/logo.svg
 # ============================================================
 
-# Load project config for PROJECT_ID
-if [ -f "/etc/aureon/project.conf" ]; then
-    . /etc/aureon/project.conf
-else
-    PROJECT_ID="aureonos"
-fi
+PROJECT_ID="aureonos"
 
 DESKTOP="/usr/share/applications/install-${PROJECT_ID}.desktop"
 
-# Ensure icon is available in hicolor theme for reliable lookup
-ICON_SRC="/usr/share/aureonos/assets/logo.png"
-ICON_DEST="/usr/share/icons/hicolor/256x256/apps/install-aureon.png"
-mkdir -p "$(dirname "$ICON_DEST")"
+# Ensure icon is available in hicolor theme for reliable lookup.
+# SVG icons belong in scalable/apps; 256x256 is for raster icons only.
+ICON_SRC="/usr/share/aureonos/assets/logo.svg"
+ICON_DEST="/usr/share/icons/hicolor/scalable/apps/install-aureon.svg"
+LEGACY_ICON="/usr/share/icons/hicolor/256x256/apps/install-aureon.svg"
+rm -f "$LEGACY_ICON"
+install -d -m 0755 "$(dirname "$ICON_DEST")"
 if [ -f "$ICON_SRC" ]; then
-    cp "$ICON_SRC" "$ICON_DEST"
+    install -m 0644 "$ICON_SRC" "$ICON_DEST"
 fi
 
 cat > "$DESKTOP" <<'EOF'
